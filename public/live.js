@@ -93,10 +93,7 @@
   // ---------- optional media from Google Flow (drop files into /media) ----------
   const probe = url => fetch(url, { method: 'HEAD' }).then(r => r.ok && /video|image/.test(r.headers.get('content-type') || '')).catch(() => false);
   probe('media/hero-bg.jpg').then(ok => { if (ok) $('.hero2').style.setProperty('--hero-img', 'url(media/hero-bg.jpg)'), $('.hero2').classList.add('hasimg'); });
-  if (!reduce) probe('media/hero.mp4').then(ok => {
-    if (!ok) return; const v = document.createElement('video'); v.src = 'media/hero.mp4'; v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.setAttribute('aria-hidden', 'true'); v.className = 'herovid';
-    $('.hero2').prepend(v); $('.hero2').classList.add('hasvid'); v.play().catch(() => {});
-  });
+  // Optional hero video: add media/hero.mp4 and re-enable the probe in git history if wanted.
 })();
 
 // ===== v7 effects: count-up numbers, wipe bands, drawing timeline =====

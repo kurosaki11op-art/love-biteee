@@ -182,11 +182,11 @@
 </main>
 
 <div class="modal" id="pay" hidden role="dialog" aria-modal="true" aria-labelledby="pay-h"><div class="mbox">
-  <span class="demo">DEMO PAYMENT</span><h3 id="pay-h">Confirm your plan</h3>
-  <p>This is a prototype. No money is taken. In the live service this step is a secure UPI or card payment.</p>
+  <span class="demo" id="pay-badge" hidden>DEMO PAYMENT</span><h3 id="pay-h">Confirm your plan</h3>
+  <p id="pay-note">Pay securely with UPI, card or netbanking. Your plan is sent to the email below.</p>
   <div class="row"><span id="pay-plan">Personal</span><b id="pay-amt">₹399</b></div>
   <div class="row"><span>Plan sent to</span><span id="pay-mail"></span></div>
-  <div style="display:flex;gap:10px"><button class="btn btn-o" id="pay-cancel" type="button">Cancel</button><button class="btn btn-p" id="pay-ok" type="button" style="flex:1">Pay now (demo)</button></div>
+  <div style="display:flex;gap:10px"><button class="btn btn-o" id="pay-cancel" type="button">Cancel</button><button class="btn btn-p" id="pay-ok" type="button" style="flex:1">Pay now</button></div>
 </div></div>
 
 <footer class="sitefoot">
@@ -202,8 +202,8 @@
 
 <script src="foods.js?v=16"></script>
 <script src="engine.js?v=16"></script>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 <script src="reviews.js?v=16"></script>
-<script src="live.js?v=17"></script><script src="wizard-plus.js?v=1"></script><script src="notice.js" defer></script>
+<script src="live.js?v=18"></script><script src="wizard-plus.js?v=1"></script><script src="notice.js" defer></script>
 </body>
 </html>

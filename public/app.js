@@ -247,6 +247,9 @@
     $('#pay-amt').textContent = inr(pl.price);
     $('#pay-mail').textContent = state.profile.email;
     $('#pay').hidden = false; $('#pay-ok').focus();
+    const mode = k => { const t = !k ? 'demo' : /^rzp_test/.test(k) ? 'test' : 'live'; $('#pay-badge').hidden = t === 'live'; $('#pay-badge').textContent = t === 'demo' ? 'DEMO PAYMENT' : 'TEST MODE'; $('#pay-ok').textContent = t === 'demo' ? 'Continue (demo)' : 'Pay now'; $('#pay-note').textContent = t === 'demo' ? 'Demo mode: no payment is taken and nothing is sent.' : t === 'test' ? 'Test mode: no real money is taken. Use the test options in the payment window.' : 'Pay securely with UPI, card or netbanking. Your plan is sent to the email below.'; };
+    mode('');
+    fetch('/api/config').then(r => r.json()).then(c => mode(c.razorpayKeyId)).catch(() => {});
   }
   $('#pay-cancel').addEventListener('click', () => { $('#pay').hidden = true; });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#pay').hidden = true; });
