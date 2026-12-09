@@ -601,3 +601,9 @@ header.pill.open .burger i::after{transform:translateY(-6px) rotate(-45deg)}
 /* one primary action per phone screen: the bottom bar replaces in-page duplicates */
 @media(max-width:860px){body.hasthumb .hero2 .cta,body.hasthumb .phero a.btn{display:none}}
 .trustline{max-width:760px;margin:10px auto 0;text-align:center;font-size:13.5px;color:#4B5A52}
+
+.faqhome{background:#F6F0E2;padding:80px 0}.faqhome h2{margin:0 0 24px}
+.faqhome details{border-top:1px solid #D9CCAE;padding:6px 0;max-width:820px}.faqhome details:last-of-type{border-bottom:1px solid #D9CCAE}
+.faqhome summary{cursor:pointer;padding:14px 0;font-weight:600;font-size:17px;color:#12281F;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faqhome summary::after{content:"+";font-size:22px;color:#C8A24A}.faqhome details[open] summary::after{content:"\2212"}
+.faqhome p{margin:0 0 16px;line-height:1.65;color:#3E4B44}
