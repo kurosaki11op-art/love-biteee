@@ -160,3 +160,11 @@ body.subpg .pill{background:rgba(10,46,36,.88)}
 .fxplans .plan.rec{box-shadow:0 0 0 3px #C8A24A,0 30px 60px rgba(14,59,46,.25)}
 .bdot{position:absolute;width:7px;height:7px;border-radius:50%;pointer-events:none;z-index:9}
 @media(prefers-reduced-motion:reduce){.fxplans .plan.off{transform:none!important}}
+
+/* readable featured plan: solid emerald, thin gold edge */
+.fxplans .plan.pop{background:#0E3B2E!important;box-shadow:0 24px 50px rgba(14,59,46,.3),inset 0 0 0 2px #C8A24A}
+.fxplans .plan.pop::before{display:none}
+.fxplans .plan.pop h3,.fxplans .plan.pop li,.fxplans .plan.pop .dur{color:#FAF5E9}
+.fxplans .plan.pop .pr{color:#E7C873}
+.fxplans .plan.pop li::before{color:#E7C873}
+.fxplans .plan.pop .tag{background:#C8A24A;color:#0E3B2E}
