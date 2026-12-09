@@ -2,7 +2,7 @@
 import { LB, PLANS } from './engine.js';
 import { clean } from './util.js';
 import { aiNames } from './ai.js';
-import { makePdf, planToLines } from './pdf.js';
+import { planPdf } from './pdf.js';
 import { sendMail, planEmail } from './mail.js';
 import { audit } from './sb.js';
 
@@ -72,7 +72,7 @@ export async function finalizeOrder(env, db, orderId, paymentId, lang = 'en') {
 export async function deliver(env, db, o, reviewed, notes) {
   const plan = PLANS[o.plan_key];
   const t = o.plan_json.targets;
-  const pdf = makePdf(planToLines({ name: o.customers.name, planName: plan.name, days: o.plan_json.days, targets: t, tips: o.tips, reviewerNotes: notes, reviewed }));
+  const pdf = planPdf({ name: o.customers.name, planName: plan.name, days: o.plan_json.days, targets: t, tips: o.tips, reviewerNotes: notes, reviewed, orderRef: String(o.id).slice(0, 8).toUpperCase() });
   const ok = await sendMail(env, { to: o.customers.email, subject: 'Your Love biteee diet plan', html: planEmail(o.customers.name, reviewed), pdf });
   if (ok) await db.update('orders', 'id=eq.' + o.id, { status: 'sent', sent_at: new Date().toISOString() });
   return ok;
