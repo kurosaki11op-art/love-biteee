@@ -249,6 +249,8 @@
     $('#pay').hidden = false; $('#pay-ok').focus();
     const mode = k => { const t = !k ? 'demo' : /^rzp_test/.test(k) ? 'test' : 'live'; $('#pay-badge').hidden = t === 'live'; $('#pay-badge').textContent = t === 'demo' ? 'DEMO PAYMENT' : 'TEST MODE'; $('#pay-ok').textContent = t === 'demo' ? 'Continue (demo)' : 'Pay now'; $('#pay-note').textContent = t === 'demo' ? 'Demo mode: no payment is taken and nothing is sent.' : t === 'test' ? 'Test mode: no real money is taken. Use the test options in the payment window.' : 'Pay securely with UPI, card or netbanking. Your plan is sent to the email below.'; };
     mode('');
+    state.ts = ''; $('#pay-ok').disabled = true;
+    LBTurnstile.mount($('#pay-ts'), tok => { state.ts = tok; $('#pay-ok').disabled = (tok === null) || paying; }).then(t => { state.tsw = t; });
     fetch('/api/config').then(r => r.json()).then(c => mode(c.razorpayKeyId)).catch(() => {});
   }
   $('#pay-cancel').addEventListener('click', () => { $('#pay').hidden = true; });
@@ -259,9 +261,9 @@
     const done = () => { paying = false; $('#pay-ok').disabled = false; };
     const go = () => { $('#pay').hidden = true; generate().finally(done); };
     const msgs = { slow_down: 'Too many tries. Please wait a few minutes.', needs_plus: 'Your health details need the Plus plan, which includes a dietitian review.', blocked: 'Plans are for adults only.', captcha: 'Please complete the check and try again.' };
-    const fail = code => { done(); let e = $('#pay-err'); if (!e) { e = h('p', { id: 'pay-err', class: 'err', role: 'alert' }); $('#pay-ok').parentNode.before(e); } e.textContent = msgs[code] || 'Something went wrong. Nothing was charged. Please try again.'; };
+    const fail = code => { done(); if (state.tsw) state.tsw.reset(); let e = $('#pay-err'); if (!e) { e = h('p', { id: 'pay-err', class: 'err', role: 'alert' }); $('#pay-ok').parentNode.before(e); } e.textContent = msgs[code] || 'Something went wrong. Nothing was charged. Please try again.'; };
     const p = state.profile;
-    fetch('/api/order', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ profile: p, plan: state.planKey, consent: true, lang: state.lang }) })
+    fetch('/api/order', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ profile: p, plan: state.planKey, consent: true, lang: state.lang, turnstile: state.ts }) })
       .then(r => r.json().then(j => ({ ok: r.ok, j })))
       .then(({ ok, j }) => {
         if (!ok) return fail(j.error);
