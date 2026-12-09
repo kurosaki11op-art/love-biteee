@@ -1,0 +1,16 @@
+import { json, sameOrigin, clientIp, clean } from '../_lib/util.js';
+import { sb, allow } from '../_lib/sb.js';
+export async function onRequestPost({ request, env }) {
+  if (!sameOrigin(request)) return json({ error: 'forbidden' }, 403);
+  const ip = clientIp(request);
+  if (!(await allow(env, 'priv:' + ip, 3, 3600))) return json({ error: 'slow_down' }, 429);
+  let b; try { b = await request.json(); } catch { return json({ error: 'bad_json' }, 400); }
+  if (b.website) return json({ ok: true });                       // honeypot field: bots fill it, people do not
+  const email = clean(b.email, 100).toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || b.ok !== true) return json({ error: 'bad_input' }, 400);
+  const kind = ['access', 'delete', 'correct'].includes(b.kind) ? b.kind : 'access';
+  const db = sb(env); if (!db) return json({ mode: 'offline' });
+  await db.insert('privacy_requests', { email, kind, details: clean(b.details, 1000) });
+  return json({ ok: true });
+}
+export const onRequest = () => json({ error: 'method_not_allowed' }, 405);

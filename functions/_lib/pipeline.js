@@ -1,0 +1,79 @@
+// The automation: validate -> triage -> build in code -> (pay) -> AI names -> review or send.
+import { LB, PLANS } from './engine.js';
+import { clean } from './util.js';
+import { aiNames } from './ai.js';
+import { makePdf, planToLines } from './pdf.js';
+import { sendMail, planEmail } from './mail.js';
+import { audit } from './sb.js';
+
+const GOALS = ['loss', 'maintain', 'gain', 'muscle'], ACT = ['sedentary', 'light', 'moderate', 'very'], DIETS = ['veg', 'nonveg', 'vegan'], BUDGETS = [0, 150, 250, 400];
+const ALLERGIES = ['Milk', 'Gluten', 'Nuts', 'Egg', 'Fish and shellfish', 'Soy', 'Sesame'];
+const HEALTH = ['Diabetes', 'Thyroid condition', 'PCOS or PCOD', 'Heart or blood pressure', 'Kidney condition', 'Pregnant or breastfeeding', 'Eating disorder history'];
+const GOAL_TXT = { loss: 'lose weight gently', maintain: 'eat well and keep weight', gain: 'gain weight healthily', muscle: 'build muscle' };
+
+// Never trust the browser: every field is re-checked here.
+export function validateProfile(b) {
+  if (!b || typeof b !== 'object') return { error: 'bad_input' };
+  const n = v => Number(v);
+  const p = {
+    name: clean(b.name, 60), phone: String(b.phone || '').replace(/\D/g, ''), email: clean(b.email, 100).toLowerCase(),
+    age: n(b.age), sex: b.sex, height: n(b.height), weight: n(b.weight), goal: b.goal, activity: b.activity, budget: n(b.budget || 0), diet: b.diet,
+    allergies: (Array.isArray(b.allergies) ? b.allergies : []).filter(a => ALLERGIES.includes(a)),
+    health: (Array.isArray(b.health) ? b.health : []).filter(h => HEALTH.includes(h)),
+    picks: (Array.isArray(b.picks) ? b.picks : []).map(Number).filter(i => Number.isInteger(i) && LB.byId[i]).slice(0, 80),
+  };
+  if (p.name.length < 2) return { error: 'name' };
+  if (!/^[6-9]\d{9}$/.test(p.phone)) return { error: 'phone' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(p.email)) return { error: 'email' };
+  if (!(p.age >= 18 && p.age <= 90)) return { error: 'age' };
+  if (!['female', 'male'].includes(p.sex)) return { error: 'sex' };
+  if (!(p.height >= 120 && p.height <= 220)) return { error: 'height' };
+  if (!(p.weight >= 30 && p.weight <= 250)) return { error: 'weight' };
+  if (!GOALS.includes(p.goal) || !ACT.includes(p.activity) || !DIETS.includes(p.diet) || !BUDGETS.includes(p.budget)) return { error: 'choices' };
+  return { p };
+}
+
+export async function createOrder(env, db, p, planKey) {
+  const plan = PLANS[planKey]; if (!plan) return { error: 'plan' };
+  const a = LB.assess(p);
+  if (a.blocked) return { error: 'blocked', reasons: a.reasons };
+  if (a.tier === 'review' && !plan.review) return { error: 'needs_plus', reasons: a.reasons };
+  const built = LB.build(p, plan.days);
+  const cust = await db.insert('customers', { name: p.name, phone: p.phone, email: p.email });
+  // Health details are kept apart from contact details so a reviewer only sees what they need.
+  const anon = { age: p.age, sex: p.sex, height: p.height, weight: p.weight, goal: p.goal, activity: p.activity, budget: p.budget, diet: p.diet, allergies: p.allergies, health: p.health };
+  const order = await db.insert('orders', { customer_id: cust.id, plan_key: planKey, amount_inr: plan.price, status: 'draft', tier: a.tier, reasons: a.reasons, profile: anon, plan_json: built });
+  return { order, tier: a.tier, built };
+}
+
+// Called once payment is confirmed (webhook) or immediately in demo mode. Safe to call twice.
+export async function finalizeOrder(env, db, orderId, paymentId, lang = 'en') {
+  const [o] = await db.select('orders', 'id=eq.' + orderId + '&select=*,customers(name,email)');
+  if (!o) return { error: 'not_found' };
+  if (o.status !== 'draft') return { status: o.status, already: true };
+  const built = o.plan_json, prof = o.profile;
+  // AI step: dish names and tips only. If it fails the rule-based names stay.
+  const names = built.days.map(d => d.meals.map(m => m.items.map(i => LB.short(i.name))));
+  const ai = await aiNames(env, { days: names, goal: GOAL_TXT[prof.goal], diet: prof.diet, lang });
+  let tips = [];
+  if (ai) { ai.days.forEach((ds, di) => ds.forEach((n, mi) => { built.days[di].meals[mi].name = n; })); tips = ai.tips; }
+  const review = o.tier === 'review';
+  const patch = { razorpay_payment_id: paymentId || null, paid_at: new Date().toISOString(), plan_json: built, tips, status: review ? 'in_review' : 'paid' };
+  await db.update('orders', 'id=eq.' + orderId + '&status=eq.draft', patch);
+  if (review) {
+    if (env.DIETITIAN_EMAIL) await sendMail(env, { to: env.DIETITIAN_EMAIL, subject: 'Plan waiting for review', html: `<p>A ${o.plan_key} plan is waiting for dietitian review.</p><p><a href="${env.SITE_URL || ''}/review.html">Open the review console</a></p>` });
+    await audit(env, 'system', 'queued_for_review', orderId, { reasons: o.reasons });
+    return { status: 'in_review' };
+  }
+  const sent = await deliver(env, db, { ...o, plan_json: built, tips }, false, '');
+  return { status: sent ? 'sent' : 'paid' };
+}
+
+export async function deliver(env, db, o, reviewed, notes) {
+  const plan = PLANS[o.plan_key];
+  const t = o.plan_json.targets;
+  const pdf = makePdf(planToLines({ name: o.customers.name, planName: plan.name, days: o.plan_json.days, targets: t, tips: o.tips, reviewerNotes: notes, reviewed }));
+  const ok = await sendMail(env, { to: o.customers.email, subject: 'Your Love biteee diet plan', html: planEmail(o.customers.name, reviewed), pdf });
+  if (ok) await db.update('orders', 'id=eq.' + o.id, { status: 'sent', sent_at: new Date().toISOString() });
+  return ok;
+}
