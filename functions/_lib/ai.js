@@ -8,7 +8,7 @@ Rules: "days" must have exactly one array per input day and exactly one name per
   try {
     const r = await fetchT('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST', headers: { authorization: 'Bearer ' + env.GROQ_API_KEY, 'content-type': 'application/json' },
-      body: JSON.stringify({ model: env.GROQ_MODEL || 'llama-3.3-70b-versatile', temperature: 0.4, max_tokens: 2500, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify({ goal, diet, days }) }] }),
+      body: JSON.stringify({ model: env.GROQ_MODEL || 'openai/gpt-oss-120b', temperature: 0.4, max_tokens: 2500, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify({ goal, diet, days }) }] }),
     }, 15000);
     if (!r.ok) return null;
     const out = JSON.parse((await r.json()).choices[0].message.content);

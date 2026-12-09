@@ -263,7 +263,7 @@
       .then(({ ok, j }) => {
         if (!ok) return fail(j.error);
         if (j.mode !== 'live') return go();                       // offline or demo: no money moves
-        const open = () => new window.Razorpay({ key: j.keyId, order_id: j.razorpayOrderId, amount: j.amount, currency: 'INR', name: 'Love biteee', prefill: { name: p.name, email: p.email, contact: p.phone }, handler: go, modal: { ondismiss: done } }).open();
+        const open = () => new window.Razorpay({ key: j.keyId, order_id: j.razorpayOrderId, amount: j.amount, currency: 'INR', name: 'Love biteee', prefill: { name: p.name, email: p.email, contact: '+91' + p.phone }, handler: go, modal: { ondismiss: done } }).open();
         if (window.Razorpay) return open();
         const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = open; s.onerror = () => fail(); document.head.append(s);
       })

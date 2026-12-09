@@ -1,7 +1,7 @@
 // Cloudflare Pages Function: POST /api/plan
 // The AI only writes dish names and tips. Calories, protein, allergens and costs are computed in code.
 // Only anonymous data arrives here: food names, goal, diet type, language. No name, phone or email.
-const MODEL_DEFAULT = 'llama-3.3-70b-versatile';
+const MODEL_DEFAULT = 'openai/gpt-oss-120b';
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
 export async function onRequestPost({ request, env }) {
