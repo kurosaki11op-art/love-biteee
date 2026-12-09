@@ -20,3 +20,20 @@
   document.addEventListener('click', e => { if (!h.contains(e.target)) set(false); });
   nav && nav.addEventListener('click', e => { if (e.target.closest('a')) set(false); });
 })();
+
+// phones: header slides away when scrolling down, and "Create my plan" sits at the bottom within thumb reach
+(function () {
+  const h = document.querySelector('header.pill'), cta = h && h.querySelector('a.btn'); if (!h) return;
+  const mq = window.matchMedia('(max-width:860px)');
+  if (cta && !document.getElementById('wiz') && !document.querySelector('.thumbbar')) {
+    const bar = document.createElement('div'); bar.className = 'thumbbar';
+    const a = document.createElement('a'); a.href = cta.getAttribute('href'); a.textContent = cta.textContent.trim(); bar.append(a); document.body.append(bar);
+    document.body.classList.add('hasthumb');
+  }
+  const wrap = h.parentElement; let last = window.scrollY;
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY; if (!mq.matches) { wrap.classList.remove('away'); last = y; return; }
+    if (h.classList.contains('open')) return;
+    wrap.classList.toggle('away', y > last && y > 120); last = y;
+  }, { passive: true });
+})();
