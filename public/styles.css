@@ -545,3 +545,18 @@ input.ok{border-color:#2F9E6E!important;background:#F2FBF6 url("data:image/svg+x
 
 #build{padding-top:150px}
 #plan-sec{padding-top:140px}
+
+/* only-Plus explanation */
+.whyplus{background:#FFF4D6;border:1px solid #E8CF8A;border-radius:14px;padding:14px 16px;margin:0 0 12px;color:#4A3A0A}
+.whyplus b{display:block;font-size:15px;margin-bottom:4px;color:#3B2C00}.whyplus p{margin:0;font-size:13.5px;line-height:1.5}
+/* delivery van on the pay button */
+#pay-ok{position:relative;overflow:hidden}
+#pay-ok.driving,#pay-ok.placed{color:transparent!important}
+#pay-ok .van{position:absolute;left:0;top:50%;width:54px;height:26px;margin-top:-13px;animation:drive 1.1s linear infinite}
+#pay-ok .van svg{width:100%;height:100%;display:block}
+#pay-ok.driving::before{content:"";position:absolute;left:0;right:0;bottom:9px;border-top:2px dashed rgba(250,245,233,.25)}
+#pay-ok.placed::after{content:"\2713  Order placed";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;background:#2F9E6E;animation:pop .3s}
+@keyframes drive{from{transform:translateX(-60px)}to{transform:translateX(420px)}}
+@media(prefers-reduced-motion:reduce){#pay-ok .van{animation:none}}
+
+.whyplus{grid-column:1/-1}

@@ -215,11 +215,22 @@
     if (review) sel = 'plus';
     else if (!sel || !PLANS[sel]) sel = state.prefPlan || 'personal';
     state.planKey = sel;
+    if (review) {
+      // Health answers need a dietitian: show only Plus, say why, and show its price now (no surprise at payment)
+      const was = PLANS[state.prefPlan] && !PLANS[state.prefPlan].review ? PLANS[state.prefPlan] : null;
+      const pl = PLANS.plus;
+      box.append(h('div', { class: 'whyplus', role: 'note' },
+        h('b', {}, 'Only the Plus plan (' + inr(pl.price) + ') is available for you.'),
+        h('p', {}, (was ? 'You picked ' + was.name + ' (' + inr(was.price) + '), but because of ' : 'Because of ') + a.reasons.join(', ') + ', a dietitian must check your plan before it is sent. Starter and Personal are automatic plans and cannot be used with health conditions or allergies.')));
+      const inp = h('input', { type: 'radio', name: 'plan', value: 'plus', checked: true });
+      inp.checked = true; state.planKey = 'plus';
+      box.append(h('label', { class: 'opt' }, inp, h('div', {}, h('b', {}, pl.name), h('span', { class: 'pp' }, inr(pl.price)), h('small', {}, pl.days + '-day plan, reviewed by a dietitian, emailed as a PDF within 24 hours'))));
+      return;
+    }
     Object.entries(PLANS).forEach(([k, pl]) => {
-      const locked = review && !pl.review;
-      const inp = h('input', { type: 'radio', name: 'plan', value: k, disabled: locked, onchange: () => { state.planKey = k; } });
+      const inp = h('input', { type: 'radio', name: 'plan', value: k, onchange: () => { state.planKey = k; } });
       inp.checked = sel === k;
-      box.append(h('label', { class: 'opt' }, inp, h('div', {}, h('b', {}, pl.name), h('span', { class: 'pp' }, inr(pl.price)), h('small', {}, pl.days + (pl.days > 1 ? '-day plan' : '-day plan') + (pl.review ? ', dietitian review' : '') + (locked ? '. Not available with your health answers.' : '')))));
+      box.append(h('label', { class: 'opt' }, inp, h('div', {}, h('b', {}, pl.name), h('span', { class: 'pp' }, inr(pl.price)), h('small', {}, pl.days + '-day plan' + (pl.review ? ', dietitian review' : '')))));
     });
   }
 
@@ -251,7 +262,7 @@
   // ---------- payment (demo) ----------
   function openPay() {
     const pl = PLANS[state.planKey];
-    $('#pay-plan').textContent = pl.name + ' plan, ' + pl.days + ' day' + (pl.days > 1 ? 's' : '');
+    $('#pay-plan').textContent = pl.name + ' plan, ' + pl.days + ' day' + (pl.days > 1 ? 's' : '') + (pl.review ? ', with dietitian review' : '');
     $('#pay-amt').textContent = inr(pl.price);
     $('#pay-mail').textContent = state.profile.email;
     $('#pay').hidden = false; $('#pay-ok').focus();
@@ -263,9 +274,28 @@
   }
   $('#pay-cancel').addEventListener('click', () => { $('#pay').hidden = true; });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#pay').hidden = true; });
+  // delivery van drives across the button while the order is placed, then it reads "Order placed"
+  const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function truck(btn) {
+    const t0 = Date.now(), van = h('span', { class: 'van', 'aria-hidden': 'true' });
+    van.innerHTML = '<svg viewBox="0 0 64 30"><rect x="14" y="4" width="30" height="17" rx="2" fill="#FAF5E9"/><path d="M44 9h9l7 7v5H44z" fill="#C8A24A"/><rect x="2" y="12" width="9" height="9" rx="1" fill="#F2A33A"/><circle cx="22" cy="23" r="4" fill="#12281F"/><circle cx="52" cy="23" r="4" fill="#12281F"/></svg>';
+    btn.classList.add('driving'); btn.append(van);
+    return {
+      stop(ok) {
+        const wait = reduceMotion ? 0 : Math.max(0, 1700 - (Date.now() - t0));
+        return new Promise(res => setTimeout(() => {
+          van.remove(); btn.classList.remove('driving');
+          if (!ok || reduceMotion) return res();
+          btn.classList.add('placed'); setTimeout(() => { btn.classList.remove('placed'); res(); }, 750);
+        }, wait));
+      }
+    };
+  }
+
   let paying = false;
   $('#pay-ok').addEventListener('click', () => {
     if (paying) return; paying = true; $('#pay-ok').disabled = true;
+    const tk = truck($('#pay-ok'));
     const done = () => { paying = false; $('#pay-ok').disabled = false; };
     const go = () => { $('#pay').hidden = true; generate().finally(done); };
     const msgs = { slow_down: 'Too many tries. Please wait a few minutes.', needs_plus: 'Your health details need the Plus plan, which includes a dietitian review.', blocked: 'Plans are for adults only.', captcha: 'Please complete the check and try again.' };
@@ -274,14 +304,16 @@
     fetch('/api/order', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ profile: p, plan: state.planKey, consent: true, lang: state.lang, turnstile: state.ts }) })
       .then(r => r.json().then(j => ({ ok: r.ok, j })))
       .then(({ ok, j }) => {
-        if (!ok) return fail(j.error);
+        if (!ok) return tk.stop(false).then(() => fail(j.error));
         state.server = j.mode; state.orderId = j.orderId || '';
-        if (j.mode !== 'live') return go();                       // offline or demo: no money moves
-        const open = () => new window.Razorpay({ key: j.keyId, order_id: j.razorpayOrderId, amount: j.amount, currency: 'INR', name: 'Love biteee', prefill: { name: p.name, email: p.email, contact: '+91' + p.phone }, handler: go, modal: { ondismiss: done } }).open();
-        if (window.Razorpay) return open();
-        const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = open; s.onerror = () => fail(); document.head.append(s);
+        return tk.stop(true).then(() => {
+          if (j.mode !== 'live') return go();                     // offline or demo: no money moves
+          const open = () => new window.Razorpay({ key: j.keyId, order_id: j.razorpayOrderId, amount: j.amount, currency: 'INR', name: 'Love biteee', prefill: { name: p.name, email: p.email, contact: '+91' + p.phone }, handler: go, modal: { ondismiss: done } }).open();
+          if (window.Razorpay) return open();
+          const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = open; s.onerror = () => fail(); document.head.append(s);
+        });
       })
-      .catch(() => go());                                          // no API reachable (static preview): demo flow
+      .catch(() => tk.stop(true).then(go));                        // no API reachable (static preview): demo flow
   });
 
   // ---------- generation ----------
