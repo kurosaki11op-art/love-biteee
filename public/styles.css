@@ -560,3 +560,5 @@ input.ok{border-color:#2F9E6E!important;background:#F2FBF6 url("data:image/svg+x
 @media(prefers-reduced-motion:reduce){#pay-ok .van{animation:none}}
 
 .whyplus{grid-column:1/-1}
+
+html,body{overflow-x:clip}
