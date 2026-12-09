@@ -267,6 +267,7 @@
       .then(r => r.json().then(j => ({ ok: r.ok, j })))
       .then(({ ok, j }) => {
         if (!ok) return fail(j.error);
+        state.server = j.mode; state.orderId = j.orderId || '';
         if (j.mode !== 'live') return go();                       // offline or demo: no money moves
         const open = () => new window.Razorpay({ key: j.keyId, order_id: j.razorpayOrderId, amount: j.amount, currency: 'INR', name: 'Love biteee', prefill: { name: p.name, email: p.email, contact: '+91' + p.phone }, handler: go, modal: { ondismiss: done } }).open();
         if (window.Razorpay) return open();
@@ -330,11 +331,21 @@
     const review = state.assess.tier === 'review';
     view.replaceChildren();
     const first = p.name.split(' ')[0];
-    view.append(h('div', { class: 'ph' },
+    if (review) {                                             // never show an unreviewed draft: confirm and wait for the dietitian
+      view.append(h('div', { class: 'confirm' },
+        h('div', { class: 'tick', 'aria-hidden': 'true' }, '✓'),
+        h('h2', {}, 'Thank you, ' + first + '. Your plan is with a dietitian.'),
+        h('p', {}, 'Because of the health details you shared, a dietitian checks your ' + pl.days + '-day plan before it is sent. You will get the final PDF at ' + p.email + ' within 24 hours.'),
+        h('ol', { class: 'next' }, h('li', {}, 'Payment received'), h('li', {}, 'A dietitian reviews your plan'), h('li', {}, 'The PDF arrives in your inbox')),
+        state.orderId ? h('p', { class: 'fine' }, 'Reference ' + state.orderId.slice(0, 8).toUpperCase()) : null,
+        h('div', { class: 'acts' }, h('a', { class: 'btn btn-p', href: 'index.html' }, 'Back to home'))));
+      $('#plan-sec').scrollIntoView({ block: 'start' }); return;
+    }
+    view.append(h('div', { class: 'phead' },
       h('div', {}, h('div', { class: 'eyebrow', style: 'color:var(--gold-d)' }, pl.name + ' plan, ' + pl.days + ' day' + (pl.days > 1 ? 's' : '')), h('h2', {}, 'Your plan, ' + first + '.')),
       h('div', {}, h('span', { class: 'badge ' + (review ? 'a' : 'g') }, review ? 'With a dietitian for review' : 'Checked automatically'), state.ai ? h('span', { class: 'badge i' }, 'Dish names by AI') : null)));
     view.append(h('div', { class: 'banner ' + (review ? 'rev' : 'ok'), style: 'margin:0 0 6px' },
-      review ? 'This is your draft. A dietitian is reviewing it and will email the final PDF to ' + p.email + ' within 24 hours.' : 'In the live service this plan is emailed to ' + p.email + ' as a PDF right now.'));
+      state.server && state.server !== 'offline' ? 'We have emailed your plan as a PDF to ' + p.email + '. You can also save it below.' : 'Demo mode: nothing was emailed. You can save the plan below.'));
     const days = h('div', { class: 'days no-print', role: 'group', 'aria-label': 'Days' });
     const blocks = [];
     plan.days.forEach((d, di) => {
@@ -349,7 +360,7 @@
     view.append(h('div', { class: 'tips' }, h('h4', {}, 'Tips for you'), h('ul', {}, state.tips.map(x => h('li', {}, x)))));
     view.append(h('div', { class: 'acts' },
       h('button', { class: 'btn btn-p', type: 'button', onclick: e => savePdf(e.currentTarget) }, 'Save as PDF'),
-      h('button', { class: 'btn btn-o', type: 'button', onclick: () => location.reload() }, 'Start again')));
+      h('button', { class: 'linkbtn', type: 'button', onclick: () => location.reload() }, 'Start again')));
     view.append(h('p', { class: 'disc' }, 'Prototype. Food values and prices are indicative placeholders, so quantities and costs are estimates. General guidance, not medical advice. Weights are for cooked, ready-to-eat food.'));
     $('#plan-sec').scrollIntoView({ block: 'start' });
   }
