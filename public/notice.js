@@ -6,3 +6,17 @@
   b.querySelector('button').onclick = function () { try { localStorage.setItem('lb-notice', '1'); } catch (e) {} b.remove(); };
   document.body.append(b);
 })();
+
+// mobile menu: a burger button opens the same links the desktop bar shows
+(function () {
+  const h = document.querySelector('header.pill'); if (!h || h.querySelector('.burger')) return;
+  const nav = h.querySelector('nav'), lang = h.querySelector('.lang'), cta = h.querySelector('a.btn');
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'burger'; b.setAttribute('aria-label', 'Menu'); b.setAttribute('aria-expanded', 'false'); b.innerHTML = '<i></i>';
+  (lang || h.lastElementChild).before(b);
+  if (nav && cta) { const c = document.createElement('a'); c.className = 'menucta'; c.href = cta.getAttribute('href'); c.textContent = cta.textContent.trim(); nav.append(c); }
+  const set = o => { h.classList.toggle('open', o); b.setAttribute('aria-expanded', o); };
+  b.addEventListener('click', () => set(!h.classList.contains('open')));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+  document.addEventListener('click', e => { if (!h.contains(e.target)) set(false); });
+  nav && nav.addEventListener('click', e => { if (e.target.closest('a')) set(false); });
+})();
