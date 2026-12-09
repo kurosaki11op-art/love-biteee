@@ -314,6 +314,17 @@
     renderPlan();
   }
 
+  async function savePdf(btn) {
+    const p = state.profile, pl = PLANS[state.planKey], t = state.plan.targets; const label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Preparing PDF…';
+    try {
+      const r = await fetch('/api/plan-pdf', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: p.name, planName: pl.name, days: state.plan.days, targets: { kcal: t.kcal, protein: t.protein, carbs: t.carbs, fat: t.fat }, tips: state.tips }) });
+      if (!r.ok) throw new Error('pdf ' + r.status);
+      const url = URL.createObjectURL(await r.blob()); const a = document.createElement('a'); a.href = url; a.download = 'love-biteee-plan.pdf'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (e) { window.print(); }                           // offline or no API: fall back to the browser's print dialog
+    btn.disabled = false; btn.textContent = label;
+  }
+
   function renderPlan() {
     const view = $('#planview'), p = state.profile, pl = PLANS[state.planKey], plan = state.plan, t = plan.targets;
     const review = state.assess.tier === 'review';
@@ -337,7 +348,7 @@
     blocks.forEach(b => view.append(b));
     view.append(h('div', { class: 'tips' }, h('h4', {}, 'Tips for you'), h('ul', {}, state.tips.map(x => h('li', {}, x)))));
     view.append(h('div', { class: 'acts' },
-      h('button', { class: 'btn btn-p', type: 'button', onclick: () => window.print() }, 'Save as PDF'),
+      h('button', { class: 'btn btn-p', type: 'button', onclick: e => savePdf(e.currentTarget) }, 'Save as PDF'),
       h('button', { class: 'btn btn-o', type: 'button', onclick: () => location.reload() }, 'Start again')));
     view.append(h('p', { class: 'disc' }, 'Prototype. Food values and prices are indicative placeholders, so quantities and costs are estimates. General guidance, not medical advice. Weights are for cooked, ready-to-eat food.'));
     $('#plan-sec').scrollIntoView({ block: 'start' });
