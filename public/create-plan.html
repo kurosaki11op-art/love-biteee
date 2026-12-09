@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Create your plan | Love biteee</title>
+<meta name="description" content="Answer a few questions, see your numbers, then choose a plan.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Besley:wght@500;600&family=Zalando+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=20">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="mark" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="9" transform="rotate(-90 32 32)"><circle cx="32" cy="32" r="22" stroke-dasharray="70 68.2"/><circle cx="32" cy="32" r="22" stroke-dasharray="33 105.2" stroke-dashoffset="-75" opacity=".6"/><circle cx="32" cy="32" r="22" stroke-dasharray="20 118.2" stroke-dashoffset="-113" opacity=".35"/></g><path fill="currentColor" transform="translate(32 33) scale(.4) translate(-32 -32)" d="M32 56C14 42 8 31 8 22C8 14 14 8 21 8C26 8 30 11 32 15C34 11 38 8 43 8C50 8 56 14 56 22C56 31 50 42 32 56Z"/></symbol>
+</defs></svg>
+
+<div class="pillwrap"><header class="pill" id="pill">
+  <a class="brand" href="index.html" aria-label="Love biteee home"><svg aria-hidden="true"><use href="#mark"/></svg><span class="bt"><span class="wm">Love <b>biteee</b></span><small class="tg">Indian diet &amp; nutrition plans</small></span></a>
+  <nav aria-label="Main">
+    <a class="nl" href="index.html" >Home</a>
+    <div class="ni"><a class="nl" href="programs.html" data-i18n="nav_goals">Programs</a>
+      <div class="mega" role="menu">
+        <div class="mc"><h4>Health conditions</h4><a href="programs/pcos.html"><b>PCOS or PCOD</b><span>Plan with dietitian review</span></a><a href="programs/thyroid.html"><b>Thyroid</b><span>Plan with dietitian review</span></a><a href="programs/diabetes.html"><b>Diabetes</b><span>Plan with dietitian review</span></a></div>
+        <div class="mc"><h4>Goals</h4><a href="programs/weight-loss.html"><b>Weight loss</b><span>A steady, home-style plan</span></a><a href="programs/muscle-gain.html"><b>Muscle gain</b><span>High protein on a budget</span></a><a href="programs/eat-better.html"><b>Eat better</b><span>Balanced everyday meals</span></a></div>
+        <a class="mstory" href="stories.html"><small>Results</small><b>See how members did</b></a>
+      </div></div>
+    <a class="nl" href="why-us.html" data-i18n="nav_why">Why us</a>
+    <a class="nl" href="how-it-works.html" data-i18n="nav_how">How it works</a>
+    <a class="nl" href="plans.html" data-i18n="nav_plans">Plans</a>
+    <a class="nl" href="stories.html">Stories</a>
+  </nav>
+  <div class="lang" role="group" aria-label="Language"><button id="l-en" aria-pressed="true">EN</button><button id="l-ta" aria-pressed="false" lang="ta">தமிழ்</button></div>
+  <a class="btn btn-g btn-s" href="create-plan.html" data-i18n="cta">Create my plan</a>
+</header></div>
+
+<main id="top">
+  <section id="build" class="dk"><div class="wrap">
+  <div class="head" style="margin-left:auto;margin-right:auto;text-align:center"><h2 data-i18n="b_h">Let's build around you.</h2><p data-i18n="b_p">Your answers stay in this browser until you choose a plan.</p></div>
+  <div class="prenote" id="prenote" hidden></div>
+  <form class="builder" id="wiz" novalidate autocomplete="on">
+    <div class="prog" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+    <div class="stepno" id="stepno" aria-live="polite">Step 1 of 5</div>
+
+    <div class="step" data-step="1">
+      <h3 data-i18n="s1">About you</h3><p class="sub" data-i18n="s1s">The basics we use to work out your daily energy needs.</p>
+      <div class="f">
+        <div class="full"><label class="l" for="name">Name</label><input id="name" type="text" autocomplete="name" maxlength="60"><div class="err" data-for="name"></div></div>
+        <div><label class="l" for="phone">Mobile number</label><input id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="9876543210" maxlength="10"><div class="err" data-for="phone"></div></div>
+        <div><label class="l" for="email">Email</label><input id="email" type="email" autocomplete="email" placeholder="name@example.com" maxlength="100"><div class="err" data-for="email"></div></div>
+        <div><label class="l" for="age">Age (18 or older)</label><input id="age" type="number" inputmode="numeric" min="18" max="90"><div class="err" data-for="age"></div></div>
+        <div><span class="lbl">Sex</span><div class="chips"><label class="chip"><input type="radio" name="sex" value="female"><span>Female</span></label><label class="chip"><input type="radio" name="sex" value="male"><span>Male</span></label></div><div class="err" data-for="sex"></div></div>
+        <div><label class="l" for="height">Height (cm)</label><input id="height" type="number" inputmode="decimal" min="120" max="220"><div class="err" data-for="height"></div></div>
+        <div><label class="l" for="weight">Weight (kg)</label><input id="weight" type="number" inputmode="decimal" min="30" max="250"><div class="err" data-for="weight"></div></div>
+      </div>
+    </div>
+
+    <div class="step" data-step="2" hidden>
+      <h3 data-i18n="s2">Goal and budget</h3><p class="sub" data-i18n="s2s">Choose one goal. The budget keeps your plan affordable.</p>
+      <div class="opts" role="radiogroup" aria-label="Goal">
+        <label class="opt"><input type="radio" name="goal" value="loss"><div><b>Lose weight</b><small>A gentle, steady deficit</small></div></label>
+        <label class="opt"><input type="radio" name="goal" value="maintain"><div><b>Stay where I am</b><small>Eat well, keep my weight</small></div></label>
+        <label class="opt"><input type="radio" name="goal" value="gain"><div><b>Gain weight</b><small>A small, healthy surplus</small></div></label>
+        <label class="opt"><input type="radio" name="goal" value="muscle"><div><b>Build muscle</b><small>Higher protein for training</small></div></label>
+      </div><div class="err" data-for="goal"></div>
+      <div class="grp"><label class="l" for="activity">How active are you?</label>
+        <select id="activity"><option value="">Choose</option><option value="sedentary">Mostly sitting</option><option value="light">Light activity, walks</option><option value="moderate">Exercise 3 to 5 days a week</option><option value="very">Hard training most days</option></select><div class="err" data-for="activity"></div></div>
+      <div class="grp"><span class="lbl">Daily food budget</span>
+        <div class="chips"><label class="chip"><input type="radio" name="budget" value="150"><span>Up to ₹150</span></label><label class="chip"><input type="radio" name="budget" value="250"><span>Up to ₹250</span></label><label class="chip"><input type="radio" name="budget" value="400"><span>Up to ₹400</span></label><label class="chip"><input type="radio" name="budget" value="0" checked><span>No limit</span></label></div>
+        <div class="hint">Estimated food cost per person per day. Prices vary by city and season.</div></div>
+    </div>
+
+    <div class="step" data-step="3" hidden>
+      <h3 data-i18n="s3">Food type and health</h3><p class="sub" data-i18n="s3s">So we only ever suggest foods that are right for you.</p>
+      <span class="lbl">How do you eat?</span>
+      <div class="chips"><label class="chip"><input type="radio" name="diet" value="veg"><span>Vegetarian</span></label><label class="chip"><input type="radio" name="diet" value="nonveg"><span>Non-vegetarian</span></label><label class="chip"><input type="radio" name="diet" value="vegan"><span>Vegan</span></label></div><div class="err" data-for="diet"></div>
+      <div class="grp"><span class="lbl">Any food allergy?</span><div class="chips" id="allergies"></div><div class="hint">Only tick a real allergy. If you just dislike a food, skip it in the next step.</div></div>
+      <div class="grp"><span class="lbl">Any health condition?</span><div class="chips" id="health"></div></div>
+      <div class="nudge" id="nudge" hidden><b>Have a medical condition or allergy?</b> Choose the Plus plan. It includes a dietitian review before your plan is sent.</div>
+    </div>
+
+    <div class="step" data-step="4" hidden>
+      <h3 data-i18n="s4">Foods you enjoy</h3><p class="sub" data-i18n="s4s">Tap what is easy for you to eat. We build your meals around these.</p>
+      <div id="picker"></div>
+      <div class="hint" id="pickcount">Nothing picked yet. You can skip and we will choose for you.</div>
+    </div>
+
+    <div class="step" data-step="5" hidden>
+      <h3 data-i18n="s5">Your numbers</h3><p class="sub">Estimated from your details. A starting point, not a medical prescription.</p>
+      <div id="result"></div>
+      <div class="grp"><span class="lbl">Choose your plan</span><div class="pk" id="pk"></div><div class="err" data-for="plan"></div></div>
+      <label class="consent"><input type="checkbox" id="consent"><span>I agree to the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>, <a href="terms.html" target="_blank" rel="noopener">Terms</a> and the use of my details to prepare my plan.</span></label><div class="err" data-for="consent"></div>
+    </div>
+
+    <div class="nav2"><button type="button" class="btn btn-o" id="back" hidden data-i18n="back">Back</button><button type="button" class="btn btn-p" id="next" style="margin-left:auto" data-i18n="next">Continue</button></div>
+  </form>
+</div></section>
+
+<section id="plan-sec" hidden><div class="wrap"><div class="plan-view" id="planview"></div></div></section>
+</main>
+
+<div class="modal" id="pay" hidden role="dialog" aria-modal="true" aria-labelledby="pay-h"><div class="mbox">
+  <span class="demo" id="pay-badge" hidden>DEMO PAYMENT</span><h3 id="pay-h">Confirm your plan</h3>
+  <p id="pay-note">Pay securely with UPI, card or netbanking. Your plan is sent to the email below.</p>
+  <div class="row"><span id="pay-plan">Personal</span><b id="pay-amt">₹399</b></div>
+  <div class="row"><span>Plan sent to</span><span id="pay-mail"></span></div>
+  <div id="pay-ts" hidden style="margin:10px 0"></div>
+  <div style="display:flex;gap:10px"><button class="btn btn-o" id="pay-cancel" type="button">Cancel</button><button class="btn btn-p" id="pay-ok" type="button" style="flex:1">Pay now</button></div>
+</div></div>
+
+<footer class="sitefoot">
+  <div class="fcta"><div class="wrap"><h2>Your plan is two minutes away.</h2><p>Answer a few questions, see your numbers, then decide.</p><a class="btn btn-g" href="create-plan.html">Create my plan</a></div></div>
+  <div class="wrap fcols">
+    <div class="fbrand"><a class="brand" href="index.html" aria-label="Love biteee home"><svg aria-hidden="true"><use href="#mark"/></svg><span class="bt"><span class="wm">Love <b>biteee</b></span><small class="tg">Indian diet &amp; nutrition plans</small></span></a><p>Indian-food diet and nutrition plans, built around your budget and your safety.</p></div>
+    <div><h4>Programs</h4><a href="programs/weight-loss.html">Weight loss</a><a href="programs/muscle-gain.html">Muscle gain</a><a href="programs/eat-better.html">Eat better</a><a href="programs/pcos.html">PCOS or PCOD</a><a href="programs/thyroid.html">Thyroid</a><a href="programs/diabetes.html">Diabetes</a></div>
+    <div><h4>Company</h4><a href="why-us.html">Why us</a><a href="how-it-works.html">How it works</a><a href="plans.html">Plans</a><a href="stories.html">Success stories</a></div>
+    <div><h4>Legal</h4><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms</a><a href="data-request.html">Data requests</a></div>
+  </div>
+  <div class="wrap fbase"><p>Prototype for design review. Calorie, macro and cost figures are indicative. Plans are general guidance, not medical advice. Conditions, allergies, pregnancy and eating-disorder history need professional review.</p><span>&copy; 2026 Love biteee</span></div>
+</footer>
+<script src="foods.js?v=16"></script>
+<script src="engine.js?v=16"></script>
+<script src="turnstile.js?v=2"></script><script src="app.js?v=22"></script>
+<script src="wizard-plus.js?v=2"></script><script src="notice.js" defer></script>
+</body></html>

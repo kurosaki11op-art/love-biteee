@@ -135,13 +135,8 @@
   const n = document.getElementById('fcount'); if (n) { n.dataset.count = window.FOODS.length; n.textContent = window.FOODS.length; }
 })();
 
-// deep links from other pages: ?goal=loss | ?health=Diabetes | ?plan=plus
-(function () {
-  const q = new URLSearchParams(location.search); if (!q.toString()) return;
-  setTimeout(() => {
-    const g = q.get('goal'), h = q.get('health'), p = q.get('plan');
-    const t = g ? document.querySelector('.gl[data-goal="' + g + '"]') : h ? document.querySelector('.gl[data-health="' + h + '"]') : null;
-    const pk = p ? document.querySelector('[data-pick="' + p + '"]') : null;
-    if (t) t.click(); else if (pk) pk.click();
-  }, 400);
-})();
+// goal and condition tiles on the home page open the questionnaire pre-filled
+document.querySelectorAll('.gl[data-goal], .gl[data-health]').forEach(b => b.addEventListener('click', () => {
+  const q = new URLSearchParams(); if (b.dataset.goal) q.set('goal', b.dataset.goal); if (b.dataset.health) q.set('health', b.dataset.health);
+  location.href = 'create-plan.html?' + q.toString();
+}));

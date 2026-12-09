@@ -68,6 +68,14 @@
   // ---------- state ----------
   const state = { step: 1, lang: 'en', prefPlan: null, profile: null, assess: null, plan: null, planKey: null, picks: new Set(), tips: null, ai: false };
 
+  // The questionnaire lives on create-plan.html. Elsewhere this file only drives the language switch.
+  if (!document.getElementById('wiz')) {
+    $('#l-en').addEventListener('click', () => applyLang('en'));
+    $('#l-ta').addEventListener('click', () => applyLang('ta'));
+    try { if (localStorage.getItem('lb-lang') === 'ta') applyLang('ta'); } catch (e) { /* storage blocked */ }
+    return;
+  }
+
   // chips
   function chipGroup(id, items, warn) {
     const box = $(id);
@@ -408,4 +416,14 @@
   $('#l-ta').addEventListener('click', () => applyLang('ta'));
   try { if (localStorage.getItem('lb-lang') === 'ta') applyLang('ta'); } catch (e) { /* storage blocked */ }
   show(1, true);
+
+  // ---------- links from program pages and the home page: ?goal= ?health= ?plan= ----------
+  (function prefill() {
+    const q = new URLSearchParams(location.search), notes = [];
+    const g = q.get('goal'), hl = q.get('health'), pl = q.get('plan');
+    if (g) { const r = $('input[name=goal][value="' + g + '"]'); if (r) { r.checked = true; const lab = r.closest('label'); notes.push(($('b', lab) || lab).textContent); } }
+    if (hl) { const c = $$('#health input').find(i => i.value === hl); if (c) { c.checked = true; updateNudge(); notes.push(hl + ', which needs the Plus plan with dietitian review'); } }
+    if (PLANS[pl]) state.prefPlan = pl;
+    if (notes.length) { const pn = $('#prenote'); pn.textContent = 'Pre-selected for you: ' + notes.join('; ') + '. You can change it in the questionnaire.'; pn.hidden = false; }
+  })();
 })();
