@@ -192,3 +192,5 @@ header .hdin{justify-content:space-between}header .burger{margin-left:auto}
 .badge.g{background:#E7F0D8;color:#2F5410}.badge.a{background:#FBE9C8;color:#7A4B00}.badge{padding:4px 12px;border-radius:999px;font-size:13px;font-weight:700}
 .pauth input[type=email],.pauth input[type=password]{width:100%;font:inherit;padding:12px;border:1.5px solid var(--line);border-radius:12px;margin:6px 0;box-sizing:border-box}
 .pauth .chk{display:flex;gap:8px;align-items:center;margin:6px 0}.pauth .err{color:#B42318;min-height:1em}
+.linkbtn{background:none;border:0;padding:8px 0;margin-left:12px;font:inherit;color:var(--mar);text-decoration:underline;cursor:pointer}
+.acard .linkbtn{margin-top:12px}

@@ -245,7 +245,7 @@
     const pl = PLANS[state.planKey];
     $('#pay-plan').textContent = pl.name + ', ' + pl.days + '-day menu';
     $('#pay-amt').textContent = inr(pl.price);
-    $('#pay-mail').textContent = state.profile.email;
+    $('#pay-mail').textContent = (window.LBAuth && LBAuth.email()) || state.profile.email;
     $('#pay').hidden = false; $('#pay-ok').focus();
     const mode = k => { const t = !k ? 'demo' : /^rzp_test/.test(k) ? 'test' : 'live'; $('#pay-badge').hidden = t === 'live'; $('#pay-badge').textContent = t === 'demo' ? 'DEMO PAYMENT' : 'TEST MODE'; $('#pay-ok').textContent = t === 'demo' ? 'Continue (demo)' : 'Pay now'; $('#pay-note').textContent = t === 'demo' ? 'Demo mode: no payment is taken and nothing is sent.' : t === 'test' ? 'Test mode: no real money is taken. Use the test options in the payment window.' : 'Pay securely with UPI, card or netbanking. Your plan is sent to the email below.'; };
     mode('');
@@ -310,7 +310,7 @@
         state.server = j.mode; state.orderId = j.orderId || '';
         return tk.stop(true).then(() => {
           if (j.mode !== 'live') return go();                     // offline or demo: no money moves
-          const open = () => new window.Razorpay({ key: j.keyId, order_id: j.razorpayOrderId, amount: j.amount, currency: 'INR', name: 'Love biteee', prefill: { name: p.name, email: p.email, contact: '+91' + p.phone }, handler: go, modal: { ondismiss: done } }).open();
+          const open = () => new window.Razorpay({ key: j.keyId, order_id: j.razorpayOrderId, amount: j.amount, currency: 'INR', name: 'Love biteee', prefill: { name: p.name, email: (window.LBAuth && LBAuth.email()) || p.email, contact: '+91' + p.phone }, handler: go, modal: { ondismiss: done } }).open();
           if (window.Razorpay) return open();
           const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = open; s.onerror = () => fail(); document.head.append(s);
         });
