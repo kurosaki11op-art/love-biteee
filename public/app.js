@@ -91,7 +91,7 @@
     return {
       name: val('#name'), phone: val('#phone'), email: val('#email'),
       age: +val('#age'), sex: radio('sex'), height: +val('#height'), weight: +val('#weight'),
-      goal: radio('goal'), activity: $('#activity').value, budget: +(radio('budget') || 0),
+      goal: radio('goal'), activity: radio('activity'), budget: +(radio('budget') || 0),
       diet: radio('diet'), region: radio('region'), allergies: checked('#allergies'), health: checked('#health'), picks: [...state.picks],
     };
   }

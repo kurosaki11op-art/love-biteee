@@ -13,7 +13,7 @@
   bar.innerHTML = '<span class="lt">Your numbers so far</span><span><b id="lv-bmi">-</b><small>BMI</small></span><span><b id="lv-kcal">-</b><small>kcal a day</small></span><span><b id="lv-pro">-</b><small>g protein</small></span>';
   $('.stepno', form).after(bar);
   const live = () => {
-    const p = { age: num('#age'), sex: radio('sex'), height: num('#height'), weight: num('#weight'), goal: radio('goal') || 'maintain', activity: $('#activity').value || 'light' };
+    const p = { age: num('#age'), sex: radio('sex'), height: num('#height'), weight: num('#weight'), goal: radio('goal') || 'maintain', activity: radio('activity') || 'light' };
     if (!(p.age >= 18 && p.age <= 90 && p.sex && p.height >= 120 && p.height <= 220 && p.weight >= 30 && p.weight <= 250)) { bar.hidden = true; return; }
     try {
       const t = LB.targets(p);
@@ -38,11 +38,11 @@
   });
 
   // ---- saved progress (stays in this browser only)
-  const ids = ['name', 'phone', 'email', 'age', 'height', 'weight', 'activity'];
+  const ids = ['name', 'phone', 'email', 'age', 'height', 'weight'];
   const save = () => {
     try {
       const d = {}; ids.forEach(i => d[i] = document.getElementById(i).value);
-      ['sex', 'goal', 'budget', 'diet', 'region'].forEach(n => d[n] = radio(n));
+      ['sex', 'goal', 'activity', 'budget', 'diet', 'region'].forEach(n => d[n] = radio(n));
       localStorage.setItem(KEY, JSON.stringify(d));
       clear.hidden = false;
     } catch (e) { /* storage blocked */ }
@@ -55,7 +55,7 @@
     const d = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (d) {
       ids.forEach(i => { if (d[i]) { const el = document.getElementById(i); el.value = d[i]; if (rules[i]) el.classList.toggle('ok', rules[i](d[i])); } });
-      ['sex', 'goal', 'budget', 'diet', 'region'].forEach(n => { if (d[n]) { const r = $('input[name=' + n + '][value="' + d[n] + '"]'); if (r) r.checked = true; } });
+      ['sex', 'goal', 'activity', 'budget', 'diet', 'region'].forEach(n => { if (d[n]) { const r = $('input[name=' + n + '][value="' + d[n] + '"]'); if (r) r.checked = true; } });
       clear.hidden = false;
     }
   } catch (e) { /* ignore bad draft */ }
