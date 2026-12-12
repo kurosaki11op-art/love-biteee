@@ -5,6 +5,8 @@ create or replace function public.is_reviewer() returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.profiles p where p.id = auth.uid() and p.role in ('dietitian','doctor','admin'));
 $$;
+alter table public.orders drop constraint if exists orders_plan_key_check;
+alter table public.orders add constraint orders_plan_key_check check (plan_key in ('plan','starter','personal','plus'));
 -- Target delivery: tier = 'standard' orders 6 to 12 hours, tier = 'review' (medical condition) 24 to 48 hours.
 alter table public.orders add column if not exists due_at timestamptz;
 alter table public.orders add column if not exists report_deadline timestamptz; -- sent_at + 7 days: free change window
