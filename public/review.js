@@ -1,23 +1,57 @@
 (function () {
-  var $ = function (s) { return document.querySelector(s); }, tok = '', cfg;
-  var esc = function (s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
-  fetch('/api/config').then(function (r) { return r.json(); }).then(function (c) { cfg = c; if (!c.supabaseUrl) $('#st').textContent = 'Supabase is not configured yet (see .dev.vars).'; });
-  $('#lg').addEventListener('submit', function (e) {
-    e.preventDefault(); if (!cfg || !cfg.supabaseUrl) return;
-    fetch(cfg.supabaseUrl + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: cfg.anonKey, 'content-type': 'application/json' }, body: JSON.stringify({ email: $('#em').value, password: $('#pw').value }) })
-      .then(function (r) { return r.json(); }).then(function (j) { if (!j.access_token) { $('#st').textContent = 'Sign in failed.'; return; } tok = j.access_token; $('#lg').hidden = true; load(); });
-  });
+  var $ = function (s) { return document.querySelector(s); }, data = null, tab = 'plans';
+  function h(tag, attrs) { var e = document.createElement(tag); for (var k in (attrs || {})) { if (k === 'class') e.className = attrs[k]; else if (k.slice(0, 2) === 'on') e[k] = attrs[k]; else e.setAttribute(k, attrs[k]); } for (var i = 2; i < arguments.length; i++) { var c = arguments[i]; if (c == null || c === false) continue; if (Array.isArray(c)) c.forEach(function (x) { e.append(x); }); else e.append(c.nodeType ? c : document.createTextNode(c)); } return e; }
+  function sub(o) { return o.paid_at || o.created_at; }
+  function dueInfo(o, since) {
+    var med = o.tier === 'review', hrs = med ? 48 : 12, left = (+new Date(since) + hrs * 3600000 - Date.now()) / 3600000;
+    return { late: left < 0, text: left < 0 ? 'Overdue by ' + Math.ceil(-left) + ' h' : Math.ceil(left) + ' h left (target ' + (med ? '24 to 48' : '6 to 12') + ' h)' };
+  }
+  $('#lg').addEventListener('submit', function (e) { e.preventDefault(); LBAuth.signIn($('#em').value, $('#pw').value).then(function (r) { if (r.error) { $('#st').textContent = r.error; return; } load(); }); });
+  $('#out').onclick = function () { LBAuth.signOut(); location.reload(); };
+  $('#tp').onclick = function () { tab = 'plans'; draw(); }; $('#tc').onclick = function () { tab = 'changes'; draw(); };
   function load() {
-    fetch('/api/review', { headers: { authorization: 'Bearer ' + tok } }).then(function (r) { if (r.status === 401) { $('#st').textContent = 'This account is not a reviewer.'; return null; } return r.json(); }).then(function (j) {
-      if (!j) return; $('#st').textContent = j.items.length + ' plan(s) waiting.'; var box = $('#list'); box.innerHTML = '';
-      j.items.forEach(function (o) {
-        var d = document.createElement('div'); d.className = 'it';
-        var days = o.plan_json.days.map(function (dy, i) { return 'Day ' + (i + 1) + '\n' + dy.meals.map(function (m) { return '  ' + m.label + ': ' + m.items.map(function (x) { return x.name + ' ' + x.grams + 'g'; }).join(', '); }).join('\n'); }).join('\n');
-        d.innerHTML = '<b>' + esc(o.customers.name) + '</b> · ' + esc(o.plan_key) + '<p>Why review: ' + esc((o.reasons || []).join('; ')) + '</p><pre>' + esc(JSON.stringify(o.profile)) + '\n\n' + esc(days) + '</pre><textarea placeholder="Note to the customer (optional)" maxlength="600"></textarea><button class="ok">Approve and email</button><button class="no">Reject</button>';
-        var act = function (a) { fetch('/api/review', { method: 'POST', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, body: JSON.stringify({ id: o.id, action: a, notes: d.querySelector('textarea').value }) }).then(load); };
-        d.querySelector('.ok').onclick = function () { act('approve'); }; d.querySelector('.no').onclick = function () { act('reject'); };
-        box.append(d);
-      });
+    LBAuth.api('/api/review').then(function (r) {
+      if (r.status === 401) { $('#st').textContent = LBAuth.email() ? 'This account is not a doctor or admin account.' : 'Sign in with your doctor or admin account.'; return; }
+      data = r.j; $('#lg').hidden = true; $('#tabs').hidden = false; $('#out').hidden = false; $('#who').textContent = LBAuth.email() + ' (' + data.role + ')'; draw();
     });
   }
+  function editor(order) {
+    var plan = JSON.parse(JSON.stringify(order.plan_json)), wrap = h('div', {});
+    plan.days.forEach(function (d, di) {
+      var det = h('details', {}, h('summary', {}, 'Day ' + (di + 1) + ' – ' + d.totals.kcal + ' kcal, ' + d.totals.p + ' g protein'));
+      d.meals.forEach(function (m) {
+        var mn = h('input', { class: 'mn', value: m.name || '', 'aria-label': m.label + ' name' }); mn.oninput = function () { m.name = mn.value; };
+        var meal = h('div', { class: 'meal' }, h('div', {}, m.label), mn);
+        m.items.forEach(function (it) {
+          var g = h('input', { type: 'number', min: '5', max: '1000', step: '5', value: String(it.grams), 'aria-label': it.name + ' grams' }); g.oninput = function () { it.grams = +g.value; };
+          var row = h('div', { class: 'row' }, h('span', {}, it.name), g, h('span', { style: 'flex:0' }, 'g'), h('button', { type: 'button', 'aria-label': 'Remove ' + it.name, onclick: function () { m.items = m.items.filter(function (x) { return x !== it; }); row.remove(); } }, '×'));
+          meal.append(row);
+        });
+        det.append(meal);
+      });
+      wrap.append(det);
+    });
+    return { el: wrap, get: function () { return plan; } };
+  }
+  function card(o, isChange, crId, msg, createdAt) {
+    var med = o.tier === 'review', due = dueInfo(o, createdAt), ed = editor(o), notes = h('textarea', { rows: '2', placeholder: 'Notes to the customer (optional)', 'aria-label': 'Notes' }), st = h('p', { class: 'meta', role: 'status' });
+    var id = isChange ? crId : o.id;
+    var send = function (action) { st.textContent = 'Working…'; LBAuth.api('/api/review', { id: id, target: isChange ? 'change' : 'order', action: action, notes: notes.value, plan_json: ed.get() }).then(function (r) { if (r.ok) { if (action === 'save') { st.textContent = 'Saved.'; } else load(); } else st.textContent = 'Failed: ' + (r.j.error || r.status); }); };
+    var prof = o.profile || {}, pf = 'Age ' + prof.age + ', ' + prof.sex + ', ' + prof.height + ' cm, ' + prof.weight + ' kg. Goal: ' + prof.goal + '. Diet: ' + prof.diet + '. Allergies: ' + ((prof.allergies || []).join(', ') || 'none') + '. Health: ' + ((prof.health || []).join(', ') || 'none') + '.';
+    return h('div', { class: 'it' },
+      h('h3', {}, (o.customers && o.customers.name) || 'Customer'),
+      h('div', { class: 'meta' }, h('span', { class: 'tag ' + (med ? 'med' : 'std') }, med ? 'Medical condition: doctor + admin' : 'Standard: admin'), h('span', { class: 'tag ' + (due.late ? 'late' : 'std') }, due.text), isChange ? h('span', { class: 'tag med' }, 'Change request') : null),
+      isChange ? h('p', {}, 'Customer says: “' + msg + '”') : null,
+      !isChange && (o.reasons || []).length ? h('p', { class: 'meta' }, 'Why review: ' + o.reasons.join('; ')) : null,
+      h('div', { class: 'pf' }, pf), ed.el, notes,
+      h('div', { class: 'acts' }, h('button', { class: 'sv', onclick: function () { send('save'); } }, 'Save edits'), h('button', { onclick: function () { send('approve'); } }, isChange ? 'Send updated plan' : 'Approve and send'), h('button', { class: 'no', onclick: function () { if (confirm('Reject this?')) send('reject'); } }, 'Reject')), st);
+  }
+  function draw() {
+    $('#tp').classList.toggle('on', tab === 'plans'); $('#tc').classList.toggle('on', tab === 'changes');
+    $('#tp').textContent = 'New plans (' + data.items.length + ')'; $('#tc').textContent = 'Change requests (' + data.changes.length + ')';
+    var box = $('#list'); box.replaceChildren();
+    if (tab === 'plans') { $('#st').textContent = data.items.length ? 'Oldest first.' : 'Nothing waiting.'; data.items.forEach(function (o) { box.append(card(o, false, null, '', sub(o))); }); }
+    else { $('#st').textContent = data.changes.length ? 'Oldest first.' : 'No open requests.'; data.changes.forEach(function (c) { box.append(card(c.orders, true, c.id, c.message, c.created_at)); }); }
+  }
+  if (LBAuth.email()) load();
 })();

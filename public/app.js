@@ -253,7 +253,7 @@
     LBTurnstile.mount($('#pay-ts'), tok => { state.ts = tok; $('#pay-ok').disabled = (tok === null) || paying; }).then(t => { state.tsw = t; });
     fetch('/api/config').then(r => r.json()).then(c => mode(c.razorpayKeyId)).catch(() => {});
   }
-  $('#pay-cancel').addEventListener('click', () => { $('#pay').hidden = true; });
+  $('#pay-cancel').addEventListener('click', () => { $('#pay').hidden = true; $('#pay-auth').hidden = true; $('#pay-ok').hidden = false; });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#pay').hidden = true; });
   // delivery van drives across the button while the order is placed, then it reads "Order placed"
   const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -274,15 +274,36 @@
   }
 
   let paying = false;
+  // Plans are built inside a member account. Without a session (and with accounts configured) ask for sign-in first.
+  function askAuth(c) {
+    const box = $('#pay-auth'); box.hidden = false; $('#pay-ok').hidden = true;
+    const em = $('#pa-em'); if (!em.value) em.value = state.profile.email || '';
+    $('#pa-go').onclick = async () => {
+      const err = $('#pa-err'); err.textContent = ''; const e = em.value.trim(), p = $('#pa-pw').value, up = $('#pa-up').checked;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) || p.length < 8) { err.textContent = 'Enter a valid email and a password of at least 8 characters.'; return; }
+      $('#pa-go').disabled = true;
+      const r = await (up ? LBAuth.signUp(e, p) : LBAuth.signIn(e, p)); $('#pa-go').disabled = false;
+      if (r.error) { err.textContent = r.error; return; }
+      if (r.confirm) { err.textContent = 'Check your email and tap the confirm link, then come back and press Sign in.'; $('#pa-up').checked = false; return; }
+      box.hidden = true; $('#pay-ok').hidden = false; $('#pay-mail').textContent = e; $('#pay-ok').click();
+    };
+  }
   $('#pay-ok').addEventListener('click', () => {
+    if (paying) return;
+    LBAuth.cfg().then(c => (c.supabaseUrl ? LBAuth.token() : Promise.resolve('')).then(tok => {
+      if (c.supabaseUrl && !tok) return askAuth(c);
+      startPay(tok);
+    }));
+  });
+  function startPay(tok) {
     if (paying) return; paying = true; $('#pay-ok').disabled = true;
     const tk = truck($('#pay-ok'));
     const done = () => { paying = false; $('#pay-ok').disabled = false; };
     const go = () => { $('#pay').hidden = true; generate().finally(done); };
-    const msgs = { slow_down: 'Too many tries. Please wait a few minutes.', blocked: 'Plans are for adults only.', captcha: 'Please complete the check and try again.' };
+    const msgs = { login: 'Please sign in to continue.', slow_down: 'Too many tries. Please wait a few minutes.', blocked: 'Plans are for adults only.', captcha: 'Please complete the check and try again.' };
     const fail = code => { done(); if (state.tsw) state.tsw.reset(); let e = $('#pay-err'); if (!e) { e = h('p', { id: 'pay-err', class: 'err', role: 'alert' }); $('#pay-ok').parentNode.before(e); } e.textContent = msgs[code] || 'Something went wrong. Nothing was charged. Please try again.'; };
     const p = state.profile;
-    fetch('/api/order', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ profile: p, plan: state.planKey, consent: true, lang: state.lang, turnstile: state.ts }) })
+    fetch('/api/order', { method: 'POST', headers: { 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify({ profile: p, plan: state.planKey, consent: true, lang: state.lang, turnstile: state.ts }) })
       .then(r => r.json().then(j => ({ ok: r.ok, j })))
       .then(({ ok, j }) => {
         if (!ok) return tk.stop(false).then(() => fail(j.error));
@@ -295,7 +316,7 @@
         });
       })
       .catch(() => tk.stop(true).then(go));                        // no API reachable (static preview): demo flow
-  });
+  }
 
   // ---------- generation ----------
   function fallbackTips(p, t) {

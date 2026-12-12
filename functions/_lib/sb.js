@@ -43,6 +43,6 @@ export async function authUser(env, request) {
   try {
     const r = await fetchT(env.SUPABASE_URL.replace(/\/$/, '') + '/auth/v1/user', { headers: { apikey: env.SUPABASE_ANON_KEY, authorization: 'Bearer ' + m[1] } }, 8000);
     if (!r.ok) return null; const u = await r.json();
-    return u && u.id && u.email ? { id: u.id, email: String(u.email).toLowerCase() } : null;
+    return u && u.id && u.email ? { id: u.id, email: String(u.email).toLowerCase(), confirmed: !!u.email_confirmed_at } : null;
   } catch { return null; }
 }

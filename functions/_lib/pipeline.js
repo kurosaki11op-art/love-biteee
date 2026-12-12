@@ -1,5 +1,5 @@
 // The automation: validate -> triage -> build in code -> (pay) -> AI names -> review or send.
-import { LB, PLANS } from './engine.js';
+import { LB, PLANS, CHANGE_PRICE } from './engine.js';
 import { clean } from './util.js';
 import { aiNames } from './ai.js';
 import { planPdf } from './pdf.js';
@@ -78,6 +78,27 @@ export async function deliver(env, db, o, reviewed, notes) {
   const GN = { loss: 'Healthy weight loss', maintain: 'Healthy living', gain: 'Healthy weight gain', muscle: 'Muscle building' };
   const pdf = planPdf({ goal: GN[o.profile && o.profile.goal] || '', name: o.customers.name, planName: plan.name, days: o.plan_json.days, targets: t, tips: o.tips, reviewerNotes: notes, reviewed, orderRef: String(o.id).slice(0, 8).toUpperCase() });
   const ok = await sendMail(env, { to: o.customers.email, subject: 'Your Love biteee diet plan', html: planEmail(o.customers.name, reviewed), pdf });
-  if (ok) await db.update('orders', 'id=eq.' + o.id, { status: 'sent', sent_at: new Date().toISOString() });
+  // The plan is released to the member's dashboard even if the email fails, so the 7-day change window always starts.
+  await db.update('orders', 'id=eq.' + o.id, { status: 'sent', sent_at: new Date().toISOString() });
   return ok;
+}
+
+// Recompute every number from the foods table after a reviewer edits grams or removes items.
+export function recomputePlan(plan) {
+  const out = JSON.parse(JSON.stringify(plan));
+  out.days.forEach(d => {
+    d.meals.forEach(m => {
+      m.items = (m.items || []).filter(i => LB.byId[i.id] && Number(i.grams) > 0);
+      m.items.forEach(i => {
+        const f = LB.byId[i.id], g = Math.min(1000, Math.max(5, Math.round(Number(i.grams) / 5) * 5)), k = g / 100;
+        i.grams = g; i.kcal = Math.round(f.k * k); i.p = +(f.p * k).toFixed(1); i.c = +(f.c * k).toFixed(1); i.f = +(f.f * k).toFixed(1); i.cost = Math.round(f.rs * k * 10) / 10;
+        if (f.piece) { i.pieces = Math.max(1, Math.round(g / f.pg)); i.pieceName = f.piece; i.grams = i.pieces * f.pg; } else { delete i.pieces; delete i.pieceName; }
+      });
+      if (typeof m.name === 'string') m.name = m.name.replace(/[<>]/g, '').slice(0, 80);
+    });
+    const t = { kcal: 0, p: 0, c: 0, f: 0, cost: 0 };
+    d.meals.forEach(m => m.items.forEach(i => { t.kcal += i.kcal; t.p += i.p; t.c += i.c; t.f += i.f; t.cost += i.cost; }));
+    d.totals = { kcal: Math.round(t.kcal), p: Math.round(t.p), c: Math.round(t.c), f: Math.round(t.f), cost: Math.round(t.cost) };
+  });
+  return out;
 }

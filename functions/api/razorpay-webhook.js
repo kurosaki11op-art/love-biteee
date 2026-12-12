@@ -15,7 +15,13 @@ export async function onRequestPost({ request, env }) {
   if (!pay || !pay.order_id) return json({ error: 'bad_payload' }, 400);
   const db = sb(env); if (!db) return json({ error: 'offline' }, 503);
   const [o] = await db.select('orders', 'razorpay_order_id=eq.' + encodeURIComponent(pay.order_id) + '&select=id,amount_inr,status');
-  if (!o) return json({ ok: true, unknown: true });
+  if (!o) {                                                        // a 99 change request?
+    const [c] = await db.select('change_requests', 'razorpay_order_id=eq.' + encodeURIComponent(pay.order_id) + '&select=id,amount_inr,status');
+    if (!c) return json({ ok: true, unknown: true });
+    if (pay.currency !== 'INR' || pay.amount !== c.amount_inr * 100) { await audit(env, 'system', 'amount_mismatch', c.id, { paid: pay.amount }); return json({ error: 'amount_mismatch' }, 400); }
+    if (c.status === 'awaiting_payment') await db.update('change_requests', 'id=eq.' + c.id + '&status=eq.awaiting_payment', { status: 'open' });
+    return json({ ok: true, change: true });
+  }
   // The amount paid must match what we charged.
   if (pay.currency !== 'INR' || pay.amount !== o.amount_inr * 100) { await audit(env, 'system', 'amount_mismatch', o.id, { paid: pay.amount }); return json({ error: 'amount_mismatch' }, 400); }
   const r = await finalizeOrder(env, db, o.id, pay.id);
