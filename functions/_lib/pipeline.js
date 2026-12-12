@@ -90,7 +90,7 @@ export function recomputePlan(plan) {
     d.meals.forEach(m => {
       m.items = (m.items || []).filter(i => LB.byId[i.id] && Number(i.grams) > 0);
       m.items.forEach(i => {
-        const f = LB.byId[i.id], g = Math.min(1000, Math.max(5, Math.round(Number(i.grams) / 5) * 5)), k = g / 100;
+        const f = LB.byId[i.id], g = Math.min(600, Math.max(5, Math.round(Number(i.grams) / 5) * 5)), k = g / 100;
         i.grams = g; i.kcal = Math.round(f.k * k); i.p = +(f.p * k).toFixed(1); i.c = +(f.c * k).toFixed(1); i.f = +(f.f * k).toFixed(1); i.cost = Math.round(f.rs * k * 10) / 10;
         if (f.piece) { i.pieces = Math.max(1, Math.round(g / f.pg)); i.pieceName = f.piece; i.grams = i.pieces * f.pg; } else { delete i.pieces; delete i.pieceName; }
       });
