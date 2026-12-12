@@ -211,8 +211,14 @@
     state.planKey = 'plan';
     const pl = PLANS.plan, med = a.tier === 'review';
     const inp = h('input', { type: 'radio', name: 'plan', value: 'plan', checked: true }); inp.checked = true;
-    box.append(h('label', { class: 'opt' }, inp, h('div', {}, h('b', {}, pl.name), h('span', { class: 'pp' }, inr(pl.price)), h('small', {}, pl.days + '-day menu, reviewed before it is sent, in ' + (med ? '24 to 48 hours' : '6 to 12 hours')))));
-    box.append(h('p', { class: 'fine' }, 'Not right? Report it within 7 days and we change it, free. No refunds. After the 7 days, every change or new plan is ' + inr(99) + ', each time.'));
+    const inc = ['A full 7-day menu built around your body, goal and the foods you eat',
+      med ? 'Checked by a doctor and our team before it is sent' : 'Checked by our team before it is sent',
+      'Your own account to follow the plan and track your weight',
+      'PDF of your menu to keep or print',
+      'Free changes if you report a problem within 7 days'];
+    box.append(h('label', { class: 'opt' }, inp, h('div', {}, h('b', {}, pl.name), h('span', { class: 'pp' }, inr(pl.price)), h('small', {}, 'Pay once, no subscription. Delivered in ' + (med ? '24 to 48 hours' : '6 to 12 hours') + '.'),
+      h('ul', { class: 'inc' }, inc.map(x => h('li', {}, x))))));
+    box.append(h('p', { class: 'fine' }, 'No refunds: if something is not right, tell us within 7 days and we change it, free. After that, every change or new plan is ' + inr(99) + '.'));
   }
 
   // ---------- navigation ----------
