@@ -2,7 +2,7 @@
 import { json, sameOrigin, clientIp, turnstileOk, fetchT } from '../_lib/util.js';
 import { sb, allow, authUser } from '../_lib/sb.js';
 import { PLANS } from '../_lib/engine.js';
-import { validateProfile, createOrder, finalizeOrder } from '../_lib/pipeline.js';
+import { validateProfile, createOrder, finalizeOrder, reconcileUser } from '../_lib/pipeline.js';
 
 export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return json({ error: 'forbidden' }, 403);
@@ -12,7 +12,8 @@ export async function onRequestPost({ request, env }) {
   if (!user) return json({ error: 'login' }, 401);                 // plans are built inside a member account
   const ip = clientIp(request);
   // One plan per account: if a paid plan already exists, never charge again. Changes are made from the account page.
-  try { const have = await db.select('orders', 'user_id=eq.' + encodeURIComponent(user.id) + '&status=in.(in_review,paid,approved,sent)&select=id&limit=1'); if (have && have.length) return json({ error: 'has_plan' }, 409); } catch { /* fall through; the webhook still guards the payment */ }
+  await reconcileUser(env, db, user.id);                            // a payment that was taken but not yet confirmed counts too
+  try { const have = await db.select('orders', 'user_id=eq.' + encodeURIComponent(user.id) + '&status=in.(in_review,paid,approved,sent,failed)&select=id&limit=1'); if (have && have.length) return json({ error: 'has_plan' }, 409); } catch { /* fall through; the webhook still guards the payment */ }
   if (!(await allow(env, 'order:' + ip, 6, 600))) return json({ error: 'slow_down' }, 429);
   let b; try { b = await request.json(); } catch { return json({ error: 'bad_json' }, 400); }
   if (b.consent !== true) return json({ error: 'consent' }, 400);

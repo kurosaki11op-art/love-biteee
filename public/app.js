@@ -301,6 +301,9 @@
       startPay(tok);
     }));
   });
+  // Remember an order that was sent to Razorpay, so a dropped connection never leaves the customer guessing.
+  const setPending = id => { try { localStorage.setItem('lb-pending', JSON.stringify({ id, t: Date.now() })); } catch (e) { /* storage blocked */ } };
+  const clearPending = () => { try { localStorage.removeItem('lb-pending'); } catch (e) { /* ignore */ } };
   function startPay(tok) {
     if (paying) return; paying = true; $('#pay-ok').disabled = true;
     const tk = truck($('#pay-ok'));
@@ -316,7 +319,7 @@
         state.server = j.mode; state.orderId = j.orderId || '';
         return tk.stop(true).then(() => {
           if (j.mode !== 'live') return go();                     // offline or demo: no money moves
-          const open = () => new window.Razorpay({ key: j.keyId, order_id: j.razorpayOrderId, amount: j.amount, currency: 'INR', name: 'Love biteee', prefill: { name: p.name, email: (window.LBAuth && LBAuth.email()) || p.email, contact: '+91' + p.phone }, handler: go, modal: { ondismiss: done } }).open();
+          const open = () => { setPending(j.orderId); new window.Razorpay({ key: j.keyId, order_id: j.razorpayOrderId, amount: j.amount, currency: 'INR', name: 'Love biteee', prefill: { name: p.name, email: (window.LBAuth && LBAuth.email()) || p.email, contact: '+91' + p.phone }, handler: () => { clearPending(); go(); }, modal: { ondismiss: () => { clearPending(); done(); } } }).open(); };
           if (window.Razorpay) return open();
           const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = open; s.onerror = () => fail(); document.head.append(s);
         });
@@ -463,7 +466,14 @@
   (function alreadyHavePlan() {
     if (!window.LBAuth || !LBAuth.email()) return;
     LBAuth.api('/api/my-plans').then(r => {
-      const o = r.ok && r.j.orders && r.j.orders[0]; if (!o) return;
+      const o = r.ok && r.j.orders && r.j.orders[0];
+      if (!o) {                                                  // no confirmed plan: was a payment left unfinished?
+        let pend = null; try { pend = JSON.parse(localStorage.getItem('lb-pending') || 'null'); } catch (e) { /* ignore */ }
+        if (!pend || Date.now() - pend.t > 3 * 86400000) { clearPending(); return; }
+        $('#build').before(h('div', { class: 'banner rev', role: 'status', style: 'margin:16px auto;max-width:720px' }, 'We could not confirm your last payment yet. If money was taken, your plan will show in your account within a few minutes, so please do not pay again. ', h('a', { href: 'account.html' }, 'Open my account')));
+        return;
+      }
+      clearPending();
       const ready = ['approved', 'sent'].includes(o.status), med = o.tier === 'review';
       $('#build').hidden = true;
       const box = h('section', { class: 'wz' }, h('div', { class: 'wrap' }, h('div', { class: 'confirm' },

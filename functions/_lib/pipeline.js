@@ -1,9 +1,9 @@
 // The automation: validate -> triage -> build in code -> (pay) -> AI names -> review or send.
 import { LB, PLANS, CHANGE_PRICE } from './engine.js';
-import { clean } from './util.js';
+import { clean, fetchT } from './util.js';
 import { aiNames } from './ai.js';
 import { planPdf } from './pdf.js';
-import { sendMail, planEmail, paidEmail } from './mail.js';
+import { sendMail, planEmail, paidEmail, changePaidEmail } from './mail.js';
 import { audit } from './sb.js';
 
 const GOALS = ['loss', 'maintain', 'gain', 'muscle'], ACT = ['sedentary', 'light', 'moderate', 'very'], DIETS = ['veg', 'nonveg', 'vegan'], BUDGETS = [0, 150, 250, 400];
@@ -49,6 +49,42 @@ export async function createOrder(env, db, p, planKey, userId) {
 }
 
 // Called once payment is confirmed (webhook) or immediately in demo mode. Safe to call twice.
+// Safety net for a missed webhook or a dropped connection: ask Razorpay directly whether this order was paid, and finish it if so.
+export async function reconcileOrder(env, db, o) {
+  if (!o || o.status !== 'draft' || !o.razorpay_order_id || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return o ? o.status : null;
+  try {
+    const r = await fetchT('https://api.razorpay.com/v1/orders/' + encodeURIComponent(o.razorpay_order_id) + '/payments', { headers: { authorization: 'Basic ' + btoa(env.RAZORPAY_KEY_ID + ':' + env.RAZORPAY_KEY_SECRET) } }, 10000);
+    if (!r.ok) return o.status;
+    const pay = ((await r.json()).items || []).find(p => p.status === 'captured' && p.currency === 'INR' && p.amount === o.amount_inr * 100);
+    if (!pay) return o.status;
+    return (await finalizeOrder(env, db, o.id, pay.id)).status || o.status;
+  } catch { return o.status; }
+}
+// Finish any unconfirmed orders of one member that were opened recently.
+export async function reconcileUser(env, db, userId) {
+  try {
+    const since = new Date(Date.now() - 3 * 86400000).toISOString();
+    const rows = await db.select('orders', 'user_id=eq.' + encodeURIComponent(userId) + '&status=eq.draft&razorpay_order_id=not.is.null&created_at=gte.' + since + '&select=id,status,razorpay_order_id,amount_inr&order=created_at.desc&limit=5');
+    for (const o of rows || []) await reconcileOrder(env, db, o);
+  } catch { /* never block the page */ }
+}
+// A paid 99 change request becomes open for the reviewers, and the customer is told we have it.
+export async function openChange(env, db, c) {
+  if (c.status !== 'awaiting_payment') return;
+  await db.update('change_requests', 'id=eq.' + c.id + '&status=eq.awaiting_payment', { status: 'open' });
+  const cu = c.orders && c.orders.customers;
+  if (cu && cu.email) { try { await sendMail(env, { to: cu.email, subject: 'We have your payment. Your change is with our team', html: changePaidEmail(cu.name || 'there', env.SITE_URL) }); } catch { /* never block on email */ } }
+}
+export async function reconcileChanges(env, db, userId) {
+  if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return;
+  try {
+    const rows = await db.select('change_requests', 'user_id=eq.' + encodeURIComponent(userId) + '&status=eq.awaiting_payment&razorpay_order_id=not.is.null&select=id,status,amount_inr,razorpay_order_id,orders(customers(name,email))&limit=5');
+    for (const c of rows || []) {
+      const r = await fetchT('https://api.razorpay.com/v1/orders/' + encodeURIComponent(c.razorpay_order_id) + '/payments', { headers: { authorization: 'Basic ' + btoa(env.RAZORPAY_KEY_ID + ':' + env.RAZORPAY_KEY_SECRET) } }, 10000);
+      if (r.ok && ((await r.json()).items || []).some(p => p.status === 'captured' && p.currency === 'INR' && p.amount === c.amount_inr * 100)) await openChange(env, db, c);
+    }
+  } catch { /* never block the page */ }
+}
 export async function finalizeOrder(env, db, orderId, paymentId, lang = 'en') {
   const [o] = await db.select('orders', 'id=eq.' + orderId + '&select=*,customers(name,email)');
   if (!o) return { error: 'not_found' };
@@ -61,8 +97,19 @@ export async function finalizeOrder(env, db, orderId, paymentId, lang = 'en') {
   if (ai) { ai.days.forEach((ds, di) => ds.forEach((n, mi) => { built.days[di].meals[mi].name = n; })); tips = ai.tips; }
   // Nothing is sent instantly. Every plan is reviewed: admin only (no medical condition) or doctor + admin (medical condition).
   const review = true;
+  // A second payment from an account that already has a plan: keep it, but tell the admin so it can be refunded by hand.
+  if (o.user_id) {
+    try {
+      const other = await db.select('orders', 'user_id=eq.' + encodeURIComponent(o.user_id) + '&id=neq.' + orderId + '&status=in.(in_review,paid,approved,sent)&select=id&limit=1');
+      if (other && other.length) {
+        await audit(env, 'system', 'duplicate_payment', orderId, { other: other[0].id });
+        if (env.DIETITIAN_EMAIL) await sendMail(env, { to: env.DIETITIAN_EMAIL, subject: 'Possible double payment', html: `<p>A customer paid twice (order ${orderId.slice(0, 8)}). Please check Razorpay and decide whether to refund one payment.</p>` });
+      }
+    } catch { /* never block */ }
+  }
   const patch = { razorpay_payment_id: paymentId || null, paid_at: new Date().toISOString(), plan_json: built, tips, status: review ? 'in_review' : 'paid' };
-  await db.update('orders', 'id=eq.' + orderId + '&status=eq.draft', patch);
+  const claimed = await db.update('orders', 'id=eq.' + orderId + '&status=eq.draft', patch);
+  if (!claimed) return { status: 'in_review', already: true };          // the webhook and a page check can arrive together: only one may send the emails
   if (review) {
     if (env.DIETITIAN_EMAIL) await sendMail(env, { to: env.DIETITIAN_EMAIL, subject: 'Plan waiting for review', html: `<p>A ${o.tier === 'review' ? 'medical-condition' : 'standard'} plan is waiting for review (target ${o.tier === 'review' ? '24 to 48 hours' : '6 to 12 hours'}).</p><p><a href="${env.SITE_URL || ''}/review.html">Open the review console</a></p>` });
     if (o.customers && o.customers.email) { try { await sendMail(env, { to: o.customers.email, subject: 'We have your payment. Your plan is with our team', html: paidEmail(o.customers.name || 'there', o.tier === 'review', env.SITE_URL) }); } catch { /* never block on email */ } }

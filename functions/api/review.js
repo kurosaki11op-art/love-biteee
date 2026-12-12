@@ -2,6 +2,7 @@
 import { json, sameOrigin, clean } from '../_lib/util.js';
 import { sb, userFromJwt, audit } from '../_lib/sb.js';
 import { deliver, recomputePlan } from '../_lib/pipeline.js';
+import { sendMail, holdEmail } from '../_lib/mail.js';
 
 async function who(request, env) {
   const jwt = (request.headers.get('authorization') || '').replace(/^Bearer /i, '');
@@ -55,14 +56,17 @@ export async function onRequestPost({ request, env }) {
 
   if (b.action === 'reject') {
     if (isChange) await db.update('change_requests', 'id=eq.' + id, { status: 'rejected', reviewer_notes: notes, done_at: new Date().toISOString() });
-    else await db.update('orders', 'id=eq.' + id, { status: 'failed', reviewer_notes: notes, reviewed_by: u.id });
+    else { const done = await db.update('orders', 'id=eq.' + id + '&status=eq.in_review', { status: 'failed', reviewer_notes: notes, reviewed_by: u.id }); if (!done) return json({ error: 'already_done' }, 409); }
+    // The customer has paid: never leave them in silence.
+    if (order.customers && order.customers.email) { try { await sendMail(env, { to: order.customers.email, subject: 'An update on your Love biteee plan', html: holdEmail(order.customers.name || 'there', notes, env.SITE_URL) }); } catch { /* never block */ } }
     await audit(env, u.email, 'review_rejected', id, {});
     return json({ ok: true });
   }
   if (b.action === 'approve') {
-    if (!isChange) await db.update('orders', 'id=eq.' + id, { status: 'approved', reviewer_notes: notes, reviewed_by: u.id });
+    // Claim first, so two reviewers pressing Approve together cannot send the plan twice.
+    const claim = isChange ? await db.update('change_requests', 'id=eq.' + id + '&status=eq.open', { status: 'done', reviewer_notes: notes, done_at: new Date().toISOString() }) : await db.update('orders', 'id=eq.' + id + '&status=eq.in_review', { status: 'approved', reviewer_notes: notes, reviewed_by: u.id });
+    if (!claim) return json({ error: 'already_done' }, 409);
     const sent = await deliver(env, db, { ...order, plan_json: plan }, true, notes);
-    if (isChange) await db.update('change_requests', 'id=eq.' + id, { status: 'done', reviewer_notes: notes, done_at: new Date().toISOString() });
     // A changed plan restarts the 7-day window from now.
     if (isChange && sent) await db.update('orders', 'id=eq.' + order.id, { sent_at: new Date().toISOString() });
     await audit(env, u.email, isChange ? 'change_done' : 'review_approved', id, { emailed: sent });

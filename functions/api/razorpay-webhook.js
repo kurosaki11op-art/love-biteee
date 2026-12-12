@@ -1,8 +1,7 @@
 // POST /api/razorpay-webhook: the signature is checked before anything else. Payment is only trusted from here.
 import { json, hmacHex, safeEqual } from '../_lib/util.js';
 import { sb, audit } from '../_lib/sb.js';
-import { finalizeOrder } from '../_lib/pipeline.js';
-import { sendMail, changePaidEmail } from '../_lib/mail.js';
+import { finalizeOrder, openChange } from '../_lib/pipeline.js';
 
 export async function onRequestPost({ request, env }) {
   if (!env.RAZORPAY_WEBHOOK_SECRET) return json({ error: 'not_configured' }, 503);
@@ -20,11 +19,7 @@ export async function onRequestPost({ request, env }) {
     const [c] = await db.select('change_requests', 'razorpay_order_id=eq.' + encodeURIComponent(pay.order_id) + '&select=id,amount_inr,status,orders(customers(name,email))');
     if (!c) return json({ ok: true, unknown: true });
     if (pay.currency !== 'INR' || pay.amount !== c.amount_inr * 100) { await audit(env, 'system', 'amount_mismatch', c.id, { paid: pay.amount }); return json({ error: 'amount_mismatch' }, 400); }
-    if (c.status === 'awaiting_payment') {
-      await db.update('change_requests', 'id=eq.' + c.id + '&status=eq.awaiting_payment', { status: 'open' });
-      const cu = c.orders && c.orders.customers;
-      if (cu && cu.email) { try { await sendMail(env, { to: cu.email, subject: 'We have your payment. Your change is with our team', html: changePaidEmail(cu.name || 'there', env.SITE_URL) }); } catch { /* never block on email */ } }
-    }
+    await openChange(env, db, c);
     return json({ ok: true, change: true });
   }
   // The amount paid must match what we charged.

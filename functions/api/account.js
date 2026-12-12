@@ -3,6 +3,7 @@
 import { json, sameOrigin, clean, clientIp, fetchT } from '../_lib/util.js';
 import { sb, authUser, allow, audit } from '../_lib/sb.js';
 import { CHANGE_PRICE } from '../_lib/engine.js';
+import { reconcileUser, reconcileChanges } from '../_lib/pipeline.js';
 
 const RELEASED = ['paid', 'approved', 'sent'];
 const DAY = 86400000;
@@ -16,6 +17,7 @@ export async function onRequestGet({ request, env }) {
     const cs = await db.select('customers', 'email=eq.' + encodeURIComponent(user.email) + '&select=id');
     for (const c of cs || []) { try { await db.update('orders', 'customer_id=eq.' + c.id + '&user_id=is.null', { user_id: user.id }); } catch { /* ignore */ } }
   }
+  await reconcileUser(env, db, user.id); await reconcileChanges(env, db, user.id);
   const uid = encodeURIComponent(user.id);
   const rows = await db.select('orders', 'user_id=eq.' + uid + '&status=neq.draft&select=id,plan_key,amount_inr,status,tier,profile,plan_json,tips,created_at,sent_at&order=created_at.desc&limit=10');
   const orders = (rows || []).map(o => ({ ...o, plan_json: RELEASED.includes(o.status) ? o.plan_json : null, tips: RELEASED.includes(o.status) ? o.tips : null,
