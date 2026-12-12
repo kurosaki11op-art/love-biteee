@@ -212,7 +212,7 @@
     const pl = PLANS.plan, med = a.tier === 'review';
     const inp = h('input', { type: 'radio', name: 'plan', value: 'plan', checked: true }); inp.checked = true;
     box.append(h('label', { class: 'opt' }, inp, h('div', {}, h('b', {}, pl.name), h('span', { class: 'pp' }, inr(pl.price)), h('small', {}, pl.days + '-day menu, reviewed before it is sent, in ' + (med ? '24 to 48 hours' : '6 to 12 hours')))));
-    box.append(h('p', { class: 'fine' }, 'Not right? Report it within 7 days and we change it, free. No refunds. A later change or a new plan after 3 months is ' + inr(99) + '.'));
+    box.append(h('p', { class: 'fine' }, 'Not right? Report it within 7 days and we change it, free. No refunds. After the 7 days, every change or new plan is ' + inr(99) + ', each time.'));
   }
 
   // ---------- navigation ----------

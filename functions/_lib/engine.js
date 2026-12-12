@@ -6,4 +6,4 @@ export const LB = globalThis.LB;
 export const PLANS = {
   plan: { name: 'Love biteee plan', price: 911, days: 7, review: true },
 };
-export const CHANGE_PRICE = 99; // a change after the 7 free days, or a new plan after 3 months
+export const CHANGE_PRICE = 99; // every change or new plan after the 7 free days, each time

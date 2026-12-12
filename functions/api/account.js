@@ -63,7 +63,6 @@ export async function onRequestPost({ request, env }) {
   }
   if (b.action === 'change') {
     const kind = b.kind === 'new_plan' ? 'new_plan' : 'paid_change';
-    if (kind === 'new_plan' && Date.now() < +addMonths(o.sent_at, 3)) return json({ error: 'too_early' }, 409);
     const r = await db.insert('change_requests', { order_id: orderId, user_id: user.id, kind, message, amount_inr: CHANGE_PRICE, status: 'awaiting_payment' });
     if (env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET) {
       try {
