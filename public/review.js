@@ -8,11 +8,11 @@
   }
   $('#lg').addEventListener('submit', function (e) { e.preventDefault(); LBAuth.signIn($('#em').value, $('#pw').value).then(function (r) { if (r.error) { $('#st').textContent = r.error; return; } load(); }); });
   $('#out').onclick = function () { LBAuth.signOut(); location.reload(); };
-  $('#tp').onclick = function () { tab = 'plans'; draw(); }; $('#tc').onclick = function () { tab = 'changes'; draw(); }; $('#tt').onclick = function () { tab = 'team'; draw(); };
+  $('#tp').onclick = function () { tab = 'plans'; draw(); }; $('#tc').onclick = function () { tab = 'changes'; draw(); }; $('#tt').onclick = function () { tab = 'team'; draw(); }; $('#td').onclick = function () { tab = 'privacy'; draw(); };
   function load() {
     LBAuth.api('/api/review').then(function (r) {
       if (r.status === 401) { $('#st').textContent = LBAuth.email() ? 'This account is not a doctor or admin account.' : 'Sign in with your doctor or admin account.'; return; }
-      data = r.j; $('#lg').hidden = true; $('#tabs').hidden = false; $('#out').hidden = false; $('#who').textContent = LBAuth.email() + ' (' + data.role + ')'; $('#tt').hidden = data.role !== 'admin'; draw();
+      data = r.j; $('#lg').hidden = true; $('#tabs').hidden = false; $('#out').hidden = false; $('#who').textContent = LBAuth.email() + ' (' + data.role + ')'; $('#tt').hidden = $('#td').hidden = data.role !== 'admin'; draw();
     });
   }
   function editor(order) {
@@ -46,6 +46,18 @@
       h('div', { class: 'pf' }, pf), ed.el, notes,
       h('div', { class: 'acts' }, h('button', { class: 'sv', onclick: function () { send('save'); } }, 'Save edits'), h('button', { onclick: function () { send('approve'); } }, isChange ? 'Send updated plan' : 'Approve and send'), h('button', { class: 'no', onclick: function () { if (confirm('Reject this?')) send('reject'); } }, 'Reject')), st);
   }
+  function privacy() {
+    $('#tp').classList.remove('on'); $('#tc').classList.remove('on'); var box = $('#list'); box.replaceChildren(); $('#st').textContent = 'Answer each within 30 days.';
+    LBAuth.api('/api/data-requests').then(function (r) {
+      var items = (r.j && r.j.items) || []; if (!items.length) { $('#st').textContent = 'No data requests.'; return; }
+      var KIND = { access: 'Send me a copy', delete: 'Delete my data', correct: 'Correct my data' };
+      items.forEach(function (q) {
+        var days = Math.floor((Date.now() - +new Date(q.created_at)) / 86400000), st = h('span', { class: 'tag ' + (q.status === 'done' ? 'std' : (days > 20 ? 'late' : 'med')) }, q.status === 'done' ? 'Done' : days + ' days old');
+        var done = q.status === 'done' ? null : h('button', { type: 'button', onclick: function () { LBAuth.api('/api/data-requests', { id: q.id }).then(function () { privacy(); }); } }, 'Mark as done');
+        box.append(h('div', { class: 'it' }, h('h3', {}, KIND[q.kind] || q.kind), h('div', { class: 'meta' }, st, ' ', q.email), q.details ? h('p', {}, q.details) : null, done ? h('div', { class: 'acts' }, done) : null));
+      });
+    });
+  }
   function team() {
     $('#tp').classList.remove('on'); $('#tc').classList.remove('on'); var box = $('#list'); box.replaceChildren(); $('#st').textContent = '';
     var em = h('input', { type: 'email', placeholder: 'Their email', 'aria-label': 'Email to invite', autocomplete: 'off' }), rl = h('select', { 'aria-label': 'Role' }, h('option', { value: 'doctor' }, 'Doctor (medical-condition plans)'), h('option', { value: 'dietitian' }, 'Dietitian (standard plans)'), h('option', { value: 'admin' }, 'Admin (everything)'));
@@ -62,7 +74,7 @@
     box.append(h('div', { class: 'it' }, h('h3', {}, 'Invite a team member'), h('p', { class: 'meta' }, 'They get an email, open the link and choose their own password.'), em, rl, h('div', { class: 'acts' }, go), msg, h('h3', {}, 'Team'), list)); show();
   }
   function draw() {
-    $('#tt').classList.toggle('on', tab === 'team'); if (tab === 'team') { return team(); }
+    $('#tt').classList.toggle('on', tab === 'team'); $('#td').classList.toggle('on', tab === 'privacy'); if (tab === 'team') { return team(); } if (tab === 'privacy') { return privacy(); }
     $('#tp').classList.toggle('on', tab === 'plans'); $('#tc').classList.toggle('on', tab === 'changes');
     $('#tp').textContent = 'New plans (' + data.items.length + ')'; $('#tc').textContent = 'Change requests (' + data.changes.length + ')';
     var box = $('#list'); box.replaceChildren();

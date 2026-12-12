@@ -35,6 +35,21 @@ export async function onRequestPost({ request, env }) {
   let b; try { b = await request.json(); } catch { return json({ error: 'bad_json' }, 400); }
   const uid = encodeURIComponent(user.id);
 
+  // Delete my account: personal and health details are removed now; payment records stay without health details, as the law requires.
+  if (b.action === 'delete_account') {
+    if (b.confirm !== true) return json({ error: 'confirm' }, 400);
+    const mine = await db.select('orders', 'user_id=eq.' + uid + '&select=id,status,customer_id');
+    if ((mine || []).some(o => o.status === 'in_review')) return json({ error: 'in_review' }, 409);   // a plan is being prepared for them: do not drop it
+    for (const cid of [...new Set((mine || []).map(o => o.customer_id))]) await db.update('customers', 'id=eq.' + cid, { name: 'Deleted user', phone: '9000000000', email: 'deleted-' + cid + '@deleted.invalid' });
+    if (mine && mine.length) await db.update('orders', 'user_id=eq.' + uid, { profile: {}, plan_json: null, tips: null, reviewer_notes: null, reasons: [] });
+    await db.remove('customer_reviews', 'user_id=eq.' + uid);
+    await db.remove('change_requests', 'user_id=eq.' + uid);
+    await db.remove('progress_logs', 'user_id=eq.' + uid);
+    const r = await fetchT(env.SUPABASE_URL.replace(/\/$/, '') + '/auth/v1/admin/users/' + user.id, { method: 'DELETE', headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_ROLE_KEY } }, 15000);
+    await audit(env, 'system', 'account_deleted', user.id, { ok: r.ok });
+    return r.ok ? json({ ok: true }) : json({ error: 'server' }, 500);
+  }
+
   if (b.action === 'log') {
     const day = /^\d{4}-\d{2}-\d{2}$/.test(b.day || '') ? b.day : new Date().toISOString().slice(0, 10);
     const w = b.weight_kg === '' || b.weight_kg == null ? null : Number(b.weight_kg);

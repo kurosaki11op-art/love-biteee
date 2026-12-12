@@ -63,7 +63,7 @@
     if (open) { box.append(h('h3', {}, 'Your request is with our team'), h('p', {}, open.status === 'awaiting_payment' ? 'Waiting for payment.' : '“' + open.message + '”'), h('p', { class: 'fine' }, 'Sent ' + fmt(open.created_at) + '. We will email you when your updated plan is ready.')); return box; }
     var now = Date.now(), free = now <= +new Date(o.free_until);
     box.append(h('h3', {}, free ? 'Problem with your plan?' : 'Need a change?'));
-    box.append(h('p', {}, free ? 'Tell us what is wrong. Changes are free until ' + fmt(o.free_until) + '. No refunds, but we change your plan.' : 'The free 7 days ended on ' + fmt(o.free_until) + '. Every change or new plan now costs ₹' + price + ', each time.'));
+    box.append(h('p', {}, free ? 'Tell us what is wrong. Changes are free until ' + fmt(o.free_until) + '. We change your plan for free.' : 'The free 7 days ended on ' + fmt(o.free_until) + '. Every change or new plan now costs ₹' + price + ', each time.'));
     var ta = h('textarea', { rows: '3', maxlength: '800', 'aria-label': 'What is wrong or what do you want changed', placeholder: free ? 'What is the problem? For example: I cannot eat paneer.' : 'What would you like changed?' }), err = h('p', { class: 'err', role: 'alert' });
     var btn = h('button', { class: 'btn', type: 'button' }, h('span', {}, free ? 'Report a problem' : 'Pay ₹' + price + ' and request'));
     btn.onclick = function () {
@@ -107,12 +107,25 @@
       card.append(h('div', { class: 'ahead' }, h('h2', {}, i === 0 ? 'Your plan' : 'Earlier plan'), h('span', { class: 'badge ' + (st === 'Ready' ? 'g' : 'a') }, st)));
       card.append(h('p', { class: 'fine' }, 'Ordered ' + fmt(o.created_at) + (o.sent_at ? '. Sent ' + fmt(o.sent_at) + '. Free changes until ' + fmt(o.free_until) + '.' : '')));
       if (o.plan_json) card.append(planView(o));
-      else if (o.status === 'failed') card.append(h('p', {}, 'We could not approve this plan. Please contact us with your order reference ' + o.id.slice(0, 8).toUpperCase() + '.'));
+      else if (o.status === 'failed') card.append(h('p', {}, 'We could not approve this plan. We will contact you, and you can ask for a full refund (see Refunds and changes). Your order reference is ' + o.id.slice(0, 8).toUpperCase() + '.'));
       else card.append(h('p', {}, dueText(o)), h('p', { class: 'fine' }, 'We never send a plan straight away. Every plan is reviewed first.'));
       box.append(card);
       if (i === 0 && o.status === 'sent') { box.append(changeBox(o, d.requests)); box.append(trackBox(d.logs)); }
     });
+    box.append(deleteBox());
     if (d.requests.length) box.append(h('div', { class: 'acard' }, h('h3', {}, 'Your requests'), h('ul', { class: 'logs' }, d.requests.map(function (r) { return h('li', {}, fmt(r.created_at) + ': ' + (r.kind === 'report' ? 'Problem report' : r.kind === 'new_plan' ? 'New plan' : 'Change') + ' – ' + ({ open: 'with our team', awaiting_payment: 'waiting for payment', done: 'done', rejected: 'could not be done' }[r.status] || r.status)); }))));
+  }
+  function deleteBox() {
+    var msg = h('p', { class: 'fine', role: 'status' });
+    var btn = h('button', { class: 'linkbtn', type: 'button', onclick: function () {
+      if (!confirm('Delete your account? Your personal details, health details and plan are removed and cannot be brought back. Payment records stay, without your health details.')) return;
+      msg.textContent = 'Deleting…';
+      LBAuth.api('/api/account', { action: 'delete_account', confirm: true }).then(function (r) {
+        if (r.ok) { LBAuth.signOut(); location.href = 'index.html'; }
+        else msg.textContent = r.j && r.j.error === 'in_review' ? 'Your plan is still being prepared. Please wait until it is ready, then delete your account.' : 'Could not delete the account. Please try again or use the data requests page.';
+      });
+    } }, 'Delete my account and data');
+    return h('div', { class: 'acard' }, h('h3', {}, 'Your data'), h('p', { class: 'fine' }, 'You can delete your account and the personal and health details we hold. See our privacy policy for what we keep by law.'), btn, msg);
   }
   function load() {
     LBAuth.api('/api/account').then(function (r) {

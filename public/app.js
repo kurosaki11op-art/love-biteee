@@ -218,7 +218,7 @@
       'Free changes if you report a problem within 7 days'];
     box.append(h('label', { class: 'opt' }, inp, h('div', {}, h('b', {}, pl.name), h('span', { class: 'pp' }, inr(pl.price)), h('small', {}, 'Pay once, no subscription. Delivered in ' + (med ? '24 to 48 hours' : '6 to 12 hours') + '.'),
       h('ul', { class: 'inc' }, inc.map(x => h('li', {}, x))))));
-    box.append(h('p', { class: 'fine' }, 'No refunds: if something is not right, tell us within 7 days and we change it, free. After that, every change or new plan is ' + inr(99) + '.'));
+    box.append(h('p', { class: 'fine' }, 'Not right? Report it within 7 days and we change it, free. After that, every change or new plan is ' + inr(99) + ', each time. We refund in full only if we cannot deliver your plan or you are charged twice.'));
   }
 
   // ---------- navigation ----------

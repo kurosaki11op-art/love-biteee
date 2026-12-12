@@ -5,7 +5,7 @@ import { json, sameOrigin, clean } from '../_lib/util.js';
 import { sb, authUser, userFromJwt, audit, allow } from '../_lib/sb.js';
 
 const bearer = request => (request.headers.get('authorization') || '').replace(/^Bearer /i, '');
-const reviewer = async (request, env) => { const u = await userFromJwt(env, bearer(request)); return u && ['dietitian', 'admin'].includes(u.role) ? u : null; };
+const reviewer = async (request, env) => { const u = await userFromJwt(env, bearer(request)); return u && ['dietitian', 'doctor', 'admin'].includes(u.role) ? u : null; };
 
 export async function onRequestGet({ request, env }) {
   const db = sb(env); if (!db) return json({ count: 0, average: null, items: [] });
