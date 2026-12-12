@@ -42,7 +42,7 @@
   const save = () => {
     try {
       const d = {}; ids.forEach(i => d[i] = document.getElementById(i).value);
-      ['sex', 'goal', 'budget', 'diet'].forEach(n => d[n] = radio(n));
+      ['sex', 'goal', 'budget', 'diet', 'region'].forEach(n => d[n] = radio(n));
       localStorage.setItem(KEY, JSON.stringify(d));
       clear.hidden = false;
     } catch (e) { /* storage blocked */ }
@@ -55,7 +55,7 @@
     const d = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (d) {
       ids.forEach(i => { if (d[i]) { const el = document.getElementById(i); el.value = d[i]; if (rules[i]) el.classList.toggle('ok', rules[i](d[i])); } });
-      ['sex', 'goal', 'budget', 'diet'].forEach(n => { if (d[n]) { const r = $('input[name=' + n + '][value="' + d[n] + '"]'); if (r) r.checked = true; } });
+      ['sex', 'goal', 'budget', 'diet', 'region'].forEach(n => { if (d[n]) { const r = $('input[name=' + n + '][value="' + d[n] + '"]'); if (r) r.checked = true; } });
       clear.hidden = false;
     }
   } catch (e) { /* ignore bad draft */ }

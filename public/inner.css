@@ -49,3 +49,9 @@
 @media(max-width:640px){.cards,.pcards,.plans,.others,.s4{grid-template-columns:1fr}.dr{grid-template-columns:1fr;gap:4px}.ph{padding:36px 0 44px}.ph>.lf2{display:none}.plan .pr{font-size:44px}}
 @media(max-width:760px){.hd .hdin{gap:8px;padding-left:12px;padding-right:12px}.hd .brand svg{width:46px;height:42px}.hd .tg{display:none}.hd .lang{margin-left:auto}.hd .lang button{padding:6px 9px;font-size:12px}}
 @media(max-width:760px){.hd .brand{min-width:0;flex:0 1 auto;gap:6px}.hd .wm{font-size:25px!important;white-space:nowrap}.hd .tg{display:none!important}.hd .brand>span{min-width:0}.hd .burger{flex:none}}
+/* program cards: look clickable */
+.pcards a{position:relative;cursor:pointer;box-shadow:0 8px 20px -16px rgba(90,40,10,.45)}
+.pcards a::after{content:"See the program \2192";margin-top:10px;color:var(--mar);font-weight:600;font-size:15px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px}
+.pcards a:hover::after,.pcards a:focus-visible::after{color:var(--mar2);text-decoration-thickness:2.5px}
+.pcards a:focus-visible{outline:3px solid var(--grn);outline-offset:3px}
+.pcards a:hover{border-color:var(--mar)}

@@ -3,6 +3,14 @@
 (function () {
   'use strict';
   const TA = {
+    'Since 2016 • Built around how you eat': 'எங்கள் அனுபவம் 2016 முதல் • நீங்கள் சாப்பிடும் முறைக்கு ஏற்ப',
+    'Ten years of studying how people really eat.': 'மக்கள் உண்மையில் எப்படி சாப்பிடுகிறார்கள் என்பதை பத்து ஆண்டுகளாக ஆராய்ந்து வருகிறோம்.',
+    'Not a generic diet. A plan around how you eat.': 'பொதுவான உணவுமுறை அல்ல. நீங்கள் சாப்பிடும் முறைக்கு ஏற்ற திட்டம்.',
+    'Since 2016': '2016 முதல்',
+    'Your region, your habits': 'உங்கள் பகுதி, உங்கள் பழக்கங்கள்',
+    'Food you can keep eating': 'தொடர்ந்து சாப்பிடக்கூடிய உணவு',
+    'More about us →': 'எங்களைப் பற்றி மேலும் →',
+    'Every plan is built from the foods you already eat.': 'ஒவ்வொரு திட்டமும் நீங்கள் ஏற்கனவே சாப்பிடும் உணவுகளால் உருவாக்கப்படுகிறது.',
     'How it Works': 'எப்படி வேலை செய்கிறது', 'Diet Plans': 'உணவுத் திட்டங்கள்', 'Conditions': 'உடல்நிலைகள்', 'About': 'எங்களைப் பற்றி', 'Personalised Diet for a Healthier You': 'ஆரோக்கியமான உங்களுக்கான தனிப்பயன் உணவு', 'Get My Diet Plan': 'என் உணவுத் திட்டத்தைப் பெறு', 'Weight Loss': 'எடை குறைப்பு', 'Weight Gain': 'எடை அதிகரிப்பு', 'Muscle Building': 'தசை வளர்ச்சி', 'PCOS / PCOD': 'பிசிஓஎஸ் / பிசிஓடி', 'Diabetes Management': 'நீரிழிவு மேலாண்மை', 'Thyroid Care': 'தைராய்டு பராமரிப்பு', 'Heart Health': 'இதய ஆரோக்கியம்', 'General Wellness': 'பொது ஆரோக்கியம்', 'Choose Your Goal': 'உங்கள் இலக்கைத் தேர்ந்தெடுங்கள்', 'Tell Us About You': 'உங்களைப் பற்றிச் சொல்லுங்கள்', 'Get Your Custom Plan': 'உங்கள் தனிப்பயன் திட்டத்தைப் பெறுங்கள்', 'Follow Your Plan': 'திட்டத்தைப் பின்பற்றுங்கள்', 'Simple Plans, Pay Once': 'எளிய திட்டங்கள், ஒரு முறை கட்டணம்', 'Questions People Ask': 'மக்கள் கேட்கும் கேள்விகள்', 
     'Your Indian diet plan,': 'உங்கள் இந்திய உணவுத் திட்டம்,', 'built around you': 'உங்களை மையமாகக் கொண்டது', 'Home-style meals matched to your goal, budget and health.': 'உங்கள் இலக்கு, பட்ஜெட், ஆரோக்கியத்துக்கு ஏற்ற வீட்டு உணவுகள்.', 'See my free numbers': 'என் இலவச எண்களைப் பார்', 'From ₹199': '₹199 முதல்', 'No sales calls': 'விற்பனை அழைப்புகள் இல்லை', 'No auto-renewal': 'தானியங்கி புதுப்பிப்பு இல்லை', 'South Indian flavours': 'தென்னிந்திய சுவைகள்', 'Everyday thali': 'தினசரி தட்டு உணவு', 'Personalised for you': 'உங்களுக்காகவே', 'Home-style Indian food': 'வீட்டு முறை இந்திய உணவு', 'Health-condition friendly': 'உடல்நிலைக்கு ஏற்றது', 'Veg, vegan or non-veg': 'சைவம், வீகன் அல்லது அசைவம்', 'Allergy and food choices': 'ஒவ்வாமை, உணவு விருப்பம்', 'Choose your goal': 'உங்கள் இலக்கைத் தேர்ந்தெடுங்கள்', 'Weight loss': 'எடை குறைப்பு', 'Muscle gain': 'தசை வளர்ச்சி', 'PCOS or PCOD': 'பிசிஓஎஸ் / பிசிஓடி', 'Diabetes': 'நீரிழிவு', 'Thyroid': 'தைராய்டு', 'Eat better': 'நன்றாகச் சாப்பிடுங்கள்', 'How it works': 'எப்படி வேலை செய்கிறது', 'Tell us about you': 'உங்களைப் பற்றிச் சொல்லுங்கள்', 'Body, goal, budget, foods you like.': 'உடல், இலக்கு, பட்ஜெட், பிடித்த உணவுகள்.', 'See your numbers': 'உங்கள் எண்களைப் பாருங்கள்', 'Free calories and protein, before you pay.': 'பணம் செலுத்தும் முன் இலவசமாக கலோரி, புரதம்.', 'Get your plan': 'உங்கள் திட்டத்தைப் பெறுங்கள்', 'A PDF in your inbox, with easy swaps.': 'எளிய மாற்றங்களுடன் PDF உங்கள் இன்பாக்ஸில்.', 'Real food you already know': 'உங்களுக்குத் தெரிந்த உண்மையான உணவு', 'Plans from ₹199. Pay once.': '₹199 முதல் திட்டங்கள். ஒரு முறை மட்டும் செலுத்துங்கள்.', 'See your free numbers first. Pay only when you pick a plan.': 'முதலில் இலவச எண்களைப் பாருங்கள். திட்டம் தேர்ந்தால் மட்டும் செலுத்துங்கள்.', 'See plans': 'திட்டங்களைப் பார்', 'Questions people ask': 'மக்கள் கேட்கும் கேள்விகள்', 'Create my plan': 'என் திட்டத்தை உருவாக்கு', 
     'Results': 'முடிவுகள்', 'See how members did': 'உறுப்பினர்கள் எப்படி செய்தார்கள் என்று பாருங்கள்', 'Indian food, protein and budget guides': 'இந்திய உணவு, புரதம், பட்ஜெட் வழிகாட்டிகள்', 'Plans, pricing, safety and delivery': 'திட்டங்கள், விலை, பாதுகாப்பு, டெலிவரி', 'Before and after, sample cards': 'முன் மற்றும் பின், மாதிரி அட்டைகள்',
@@ -61,7 +69,7 @@
     if (b) b.setAttribute('aria-pressed', lang === 'ta');
     try { localStorage.setItem('lb-lang', lang); } catch (x) { /* storage blocked */ }
   };
-  const get = () => { try { return localStorage.getItem('lb-lang') || 'en'; } catch (x) { return 'en'; } };
+  const get = () => 'en'; // language switch hidden for now
   const en = document.getElementById('l-en'), ta = document.getElementById('l-ta');
   if (en) en.addEventListener('click', () => apply('en'));
   if (ta) ta.addEventListener('click', () => apply('ta'));

@@ -72,7 +72,7 @@
   if (!document.getElementById('wiz')) {
     $('#l-en').addEventListener('click', () => applyLang('en'));
     $('#l-ta').addEventListener('click', () => applyLang('ta'));
-    try { if (localStorage.getItem('lb-lang') === 'ta') applyLang('ta'); } catch (e) { /* storage blocked */ }
+    // Tamil switch is hidden for now: always start in English.
     return;
   }
 
@@ -94,7 +94,7 @@
       name: val('#name'), phone: val('#phone'), email: val('#email'),
       age: +val('#age'), sex: radio('sex'), height: +val('#height'), weight: +val('#weight'),
       goal: radio('goal'), activity: $('#activity').value, budget: +(radio('budget') || 0),
-      diet: radio('diet'), allergies: checked('#allergies'), health: checked('#health'), picks: [...state.picks],
+      diet: radio('diet'), region: radio('region'), allergies: checked('#allergies'), health: checked('#health'), picks: [...state.picks],
     };
   }
 
@@ -120,7 +120,7 @@
       ok = setErr('goal', p.goal ? '' : 'Choose a goal') && ok;
       ok = setErr('activity', p.activity ? '' : 'Choose your activity level') && ok;
     }
-    if (step === 3) ok = setErr('diet', p.diet ? '' : 'Choose how you eat') && ok;
+    if (step === 3) { ok = setErr('diet', p.diet ? '' : 'Choose how you eat') && ok; ok = setErr('region', p.region ? '' : 'Choose the region closest to your home food') && ok; }
     return ok;
   }
 
@@ -446,7 +446,7 @@
   // ---------- init ----------
   $('#l-en').addEventListener('click', () => applyLang('en'));
   $('#l-ta').addEventListener('click', () => applyLang('ta'));
-  try { if (localStorage.getItem('lb-lang') === 'ta') applyLang('ta'); } catch (e) { /* storage blocked */ }
+  // Tamil switch is hidden for now: always start in English.
   show(1, true);
 
   // ---------- links from program pages and the home page: ?goal= ?health= ?plan= ----------

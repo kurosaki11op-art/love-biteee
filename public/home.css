@@ -86,3 +86,33 @@ footer{margin-top:70px;background:#3D5B16;color:#E9F0DA;padding:48px 0 22px}
 .hero>.lf{position:absolute;z-index:1}.hero>.lf1{left:-44px;top:4px;transform:rotate(125deg);width:130px;height:130px}.hero>.lf2{left:-34px;bottom:56px;transform:rotate(55deg);width:110px;height:110px}.hero>.lf3{right:-28px;top:8px;transform:rotate(-100deg);width:110px;height:110px}
 .hv img{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 18%),linear-gradient(to bottom,transparent 0,#000 8%,#000 90%,transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 18%),linear-gradient(to bottom,transparent 0,#000 8%,#000 90%,transparent 100%)}
 .goal svg{width:48px;height:48px}.fi svg{width:46px;height:46px}
+/* client logo */
+.brand.lbimg{display:block;line-height:0;flex:none}.brand.lbimg img{height:58px;width:auto;max-width:100%;display:block}
+footer .brand.lbimg img,.pill .brand.lbimg img{background:#FDF6EB;border-radius:8px;padding:6px 10px;box-sizing:content-box}
+@media(max-width:560px){.brand.lbimg img{height:44px}}
+
+/* experience story */
+.fine3{margin:6px 0 0;color:var(--mar);font-size:14.5px;font-weight:600}
+.story{padding:56px 0 8px}.story .wrap{text-align:center}.story h2{font-size:clamp(26px,3vw,36px);color:var(--mar);margin:0 auto;max-width:760px}
+.storyin{max-width:680px;margin:14px auto 28px;color:var(--mute);font-size:17px;line-height:1.6}
+.scards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;text-align:left}
+.sc{background:#FFFCF6;border:1px solid #F3E7D0;border-radius:22px;padding:24px 22px;box-shadow:0 14px 30px -24px rgba(90,40,10,.5)}
+.sc b{display:block;font-family:'Besley',Georgia,serif;font-size:21px;color:var(--grn);margin-bottom:8px}.sc p{margin:0;color:var(--mute);line-height:1.55;font-size:15.5px}
+.storylink{margin:22px 0 0}.storylink a{color:var(--mar);font-weight:700;text-decoration:none;border-bottom:2px solid var(--gold,#C9962F)}
+.goalsub{text-align:center;color:var(--mute);margin:8px 0 0;font-size:16px}
+@media(max-width:820px){.scards{grid-template-columns:1fr}.story{padding-top:40px}}
+
+/* language switch hidden for now */
+.lang{display:none!important}
+/* header: keep the menu button on the right now the language switch is hidden */
+header .hdin{justify-content:space-between}header .burger{margin-left:auto}
+/* thumb-reach Create my plan bar (phones) */
+.ctabar{display:none}
+@media(max-width:900px){
+ .ctabar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(253,246,235,.96);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 -8px 22px rgba(90,40,10,.14);transform:translateY(110%);transition:transform .25s ease;pointer-events:none}
+ .ctabar.on{transform:none;pointer-events:auto}.ctabar.menu{display:none}
+ .ctabar a{display:flex;align-items:center;justify-content:center;min-height:54px;border-radius:999px;background:linear-gradient(135deg,var(--mar),var(--mar2));color:#fff;font:600 18px 'Besley',Georgia,serif;text-decoration:none;box-shadow:0 8px 20px -8px rgba(110,20,50,.6)}
+ body.hascta{padding-bottom:84px}
+ body.hascta .cnote{bottom:84px!important}
+}
+@media (prefers-reduced-motion:reduce){.ctabar{transition:none}}
