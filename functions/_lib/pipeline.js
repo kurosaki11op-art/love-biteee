@@ -40,7 +40,6 @@ export async function createOrder(env, db, p, planKey, userId) {
   const plan = PLANS[planKey]; if (!plan) return { error: 'plan' };
   const a = LB.assess(p);
   if (a.blocked) return { error: 'blocked', reasons: a.reasons };
-  if (a.tier === 'review' && !plan.review) return { error: 'needs_plus', reasons: a.reasons };
   const built = LB.build(p, plan.days);
   const cust = await db.insert('customers', { name: p.name, phone: p.phone, email: p.email });
   // Health details are kept apart from contact details so a reviewer only sees what they need.
@@ -60,11 +59,12 @@ export async function finalizeOrder(env, db, orderId, paymentId, lang = 'en') {
   const ai = await aiNames(env, { days: names, goal: GOAL_TXT[prof.goal], diet: prof.diet, lang });
   let tips = [];
   if (ai) { ai.days.forEach((ds, di) => ds.forEach((n, mi) => { built.days[di].meals[mi].name = n; })); tips = ai.tips; }
-  const review = o.tier === 'review';
+  // Nothing is sent instantly. Every plan is reviewed: admin only (no medical condition) or doctor + admin (medical condition).
+  const review = true;
   const patch = { razorpay_payment_id: paymentId || null, paid_at: new Date().toISOString(), plan_json: built, tips, status: review ? 'in_review' : 'paid' };
   await db.update('orders', 'id=eq.' + orderId + '&status=eq.draft', patch);
   if (review) {
-    if (env.DIETITIAN_EMAIL) await sendMail(env, { to: env.DIETITIAN_EMAIL, subject: 'Plan waiting for review', html: `<p>A ${o.plan_key} plan is waiting for dietitian review.</p><p><a href="${env.SITE_URL || ''}/review.html">Open the review console</a></p>` });
+    if (env.DIETITIAN_EMAIL) await sendMail(env, { to: env.DIETITIAN_EMAIL, subject: 'Plan waiting for review', html: `<p>A ${o.tier === 'review' ? 'medical-condition' : 'standard'} plan is waiting for review (target ${o.tier === 'review' ? '24 to 48 hours' : '6 to 12 hours'}).</p><p><a href="${env.SITE_URL || ''}/review.html">Open the review console</a></p>` });
     await audit(env, 'system', 'queued_for_review', orderId, { reasons: o.reasons });
     return { status: 'in_review' };
   }

@@ -1,0 +1,10 @@
+-- One plan (plan_key = 'plan'), every order reviewed before sending, and a doctor role.
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles add constraint profiles_role_check check (role in ('dietitian','doctor','admin'));
+create or replace function public.is_reviewer() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profiles p where p.id = auth.uid() and p.role in ('dietitian','doctor','admin'));
+$$;
+-- Target delivery: tier = 'standard' orders 6 to 12 hours, tier = 'review' (medical condition) 24 to 48 hours.
+alter table public.orders add column if not exists due_at timestamptz;
+alter table public.orders add column if not exists report_deadline timestamptz; -- sent_at + 7 days: free change window

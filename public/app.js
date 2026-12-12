@@ -4,9 +4,7 @@
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const LB = window.LB;
   const PLANS = {
-    starter: { name: 'Starter', price: 199, days: 1, review: false },
-    personal: { name: 'Personal', price: 399, days: 7, review: false },
-    plus: { name: 'Plus', price: 699, days: 14, review: true },
+    plan: { name: 'Love biteee plan', price: 911, days: 7, review: true },
   };
   const ALLERGIES = ['Milk', 'Gluten', 'Nuts', 'Egg', 'Fish and shellfish', 'Soy', 'Sesame'];
   const HEALTH = ['Diabetes', 'Thyroid condition', 'PCOS or PCOD', 'Heart or blood pressure', 'Kidney condition', 'Pregnant or breastfeeding', 'Eating disorder history'];
@@ -200,38 +198,21 @@
     if (a.blocked) {
       box.append(h('div', { class: 'banner stop' }, a.reasons[0]));
     } else if (a.tier === 'review') {
-      box.append(h('div', { class: 'banner rev' }, h('b', {}, 'Dietitian review needed. '), 'Because of: ' + a.reasons.join(', ') + '. Choose Plus and a dietitian checks your plan before it is emailed to you.'));
+      box.append(h('div', { class: 'banner rev' }, h('b', {}, 'A doctor will review your plan. '), 'Because of: ' + a.reasons.join(', ') + '. A doctor and our team review it before it is sent. This takes 24 to 48 hours.'));
     } else {
-      box.append(h('div', { class: 'banner ok' }, h('b', {}, 'Good to go. '), 'Your answers need no special review, so your plan is checked automatically and emailed within minutes.'));
+      box.append(h('div', { class: 'banner ok' }, h('b', {}, 'Good to go. '), 'Our team reviews your plan before it is sent. This takes 6 to 12 hours.'));
     }
     renderPackages();
   }
 
   function renderPackages() {
     const a = state.assess, box = $('#pk'); box.replaceChildren();
-    const review = a.tier === 'review';
     if (a.blocked) { $('#next').hidden = true; return; }
-    let sel = state.planKey;
-    if (review) sel = 'plus';
-    else if (!sel || !PLANS[sel]) sel = state.prefPlan || 'personal';
-    state.planKey = sel;
-    if (review) {
-      // Health answers need a dietitian: show only Plus, say why, and show its price now (no surprise at payment)
-      const was = PLANS[state.prefPlan] && !PLANS[state.prefPlan].review ? PLANS[state.prefPlan] : null;
-      const pl = PLANS.plus;
-      box.append(h('div', { class: 'whyplus', role: 'note' },
-        h('b', {}, 'Only the Plus plan (' + inr(pl.price) + ') is available for you.'),
-        h('p', {}, (was ? 'You picked ' + was.name + ' (' + inr(was.price) + '), but because of ' : 'Because of ') + a.reasons.join(', ') + ', a dietitian must check your plan before it is sent. Starter and Personal are automatic plans and cannot be used with health conditions or allergies.')));
-      const inp = h('input', { type: 'radio', name: 'plan', value: 'plus', checked: true });
-      inp.checked = true; state.planKey = 'plus';
-      box.append(h('label', { class: 'opt' }, inp, h('div', {}, h('b', {}, pl.name), h('span', { class: 'pp' }, inr(pl.price)), h('small', {}, pl.days + '-day plan, reviewed by a dietitian, emailed as a PDF within 24 hours'))));
-      return;
-    }
-    Object.entries(PLANS).forEach(([k, pl]) => {
-      const inp = h('input', { type: 'radio', name: 'plan', value: k, onchange: () => { state.planKey = k; } });
-      inp.checked = sel === k;
-      box.append(h('label', { class: 'opt' }, inp, h('div', {}, h('b', {}, pl.name), h('span', { class: 'pp' }, inr(pl.price)), h('small', {}, pl.days + '-day plan' + (pl.review ? ', dietitian review' : '')))));
-    });
+    state.planKey = 'plan';
+    const pl = PLANS.plan, med = a.tier === 'review';
+    const inp = h('input', { type: 'radio', name: 'plan', value: 'plan', checked: true }); inp.checked = true;
+    box.append(h('label', { class: 'opt' }, inp, h('div', {}, h('b', {}, pl.name), h('span', { class: 'pp' }, inr(pl.price)), h('small', {}, pl.days + '-day menu, reviewed before it is sent, in ' + (med ? '24 to 48 hours' : '6 to 12 hours')))));
+    box.append(h('p', { class: 'fine' }, 'Not right? Report it within 7 days and we change it, free. No refunds. A later change or a new plan after 3 months is ' + inr(99) + '.'));
   }
 
   // ---------- navigation ----------
@@ -242,7 +223,7 @@
     $('#stepno').textContent = 'Step ' + step + ' of 5';
     $('#back').hidden = step === 1;
     $('#next').hidden = false;
-    $('#next').textContent = step === 5 ? 'Pay and get my plan' : step === 4 ? 'See my numbers' : 'Continue';
+    $('#next').textContent = step === 5 ? 'Pay and send for review' : step === 4 ? 'See my numbers' : 'Continue';
     if (step === 4) renderPicker();
     if (step === 5) renderResult();
     if (quiet) return;
@@ -262,7 +243,7 @@
   // ---------- payment (demo) ----------
   function openPay() {
     const pl = PLANS[state.planKey];
-    $('#pay-plan').textContent = pl.name + ' plan, ' + pl.days + ' day' + (pl.days > 1 ? 's' : '') + (pl.review ? ', with dietitian review' : '');
+    $('#pay-plan').textContent = pl.name + ', ' + pl.days + '-day menu';
     $('#pay-amt').textContent = inr(pl.price);
     $('#pay-mail').textContent = state.profile.email;
     $('#pay').hidden = false; $('#pay-ok').focus();
@@ -298,7 +279,7 @@
     const tk = truck($('#pay-ok'));
     const done = () => { paying = false; $('#pay-ok').disabled = false; };
     const go = () => { $('#pay').hidden = true; generate().finally(done); };
-    const msgs = { slow_down: 'Too many tries. Please wait a few minutes.', needs_plus: 'Your health details need the Plus plan, which includes a dietitian review.', blocked: 'Plans are for adults only.', captcha: 'Please complete the check and try again.' };
+    const msgs = { slow_down: 'Too many tries. Please wait a few minutes.', blocked: 'Plans are for adults only.', captcha: 'Please complete the check and try again.' };
     const fail = code => { done(); if (state.tsw) state.tsw.reset(); let e = $('#pay-err'); if (!e) { e = h('p', { id: 'pay-err', class: 'err', role: 'alert' }); $('#pay-ok').parentNode.before(e); } e.textContent = msgs[code] || 'Something went wrong. Nothing was charged. Please try again.'; };
     const p = state.profile;
     fetch('/api/order', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ profile: p, plan: state.planKey, consent: true, lang: state.lang, turnstile: state.ts }) })
@@ -368,15 +349,16 @@
 
   function renderPlan() {
     const view = $('#planview'), p = state.profile, pl = PLANS[state.planKey], plan = state.plan, t = plan.targets;
-    const review = state.assess.tier === 'review';
+    const med = state.assess.tier === 'review', review = true;
     view.replaceChildren();
     const first = p.name.split(' ')[0];
-    if (review) {                                             // never show an unreviewed draft: confirm and wait for the dietitian
+    if (review) {                                             // nothing is shown or sent instantly: every plan is reviewed first
       view.append(h('div', { class: 'confirm' },
-        h('div', { class: 'tick', 'aria-hidden': 'true' }, '✓'),
-        h('h2', {}, 'Thank you, ' + first + '. Your plan is with a dietitian.'),
-        h('p', {}, 'Because of the health details you shared, a dietitian checks your ' + pl.days + '-day plan before it is sent. You will get the final PDF at ' + p.email + ' within 24 hours.'),
-        h('ol', { class: 'next' }, h('li', {}, 'Payment received'), h('li', {}, 'A dietitian reviews your plan'), h('li', {}, 'The PDF arrives in your inbox')),
+        h('div', { class: 'tick', 'aria-hidden': 'true' }, '\u2713'),
+        h('h2', {}, 'Thank you, ' + first + '. Your plan is with our team.'),
+        h('p', {}, (med ? 'Because of the health details you shared, a doctor and our team review your plan before it is sent. This takes 24 to 48 hours.' : 'Our team reviews your plan before it is sent. This takes 6 to 12 hours.') + ' We will email ' + p.email + ' when it is ready.'),
+        h('ol', { class: 'next' }, h('li', {}, 'Payment received'), h('li', {}, med ? 'A doctor and our team review your plan' : 'Our team reviews your plan'), h('li', {}, 'Your plan is sent to you')),
+        h('p', { class: 'fine' }, 'Problem with your plan? Report it within 7 days and we change it, free.'),
         state.orderId ? h('p', { class: 'fine' }, 'Reference ' + state.orderId.slice(0, 8).toUpperCase()) : null,
         h('div', { class: 'acts' }, h('a', { class: 'btn btn-p', href: 'index.html' }, 'Back to home'))));
       $('#plan-sec').scrollIntoView({ block: 'start' }); return;
@@ -436,7 +418,7 @@
       const r = $('input[name=goal][value=' + t.dataset.goal + ']'); if (r) { r.checked = true; notes.push(($('.gt', t) || $('b', t) || t).textContent); }
     }
     if (t.dataset.health) {
-      const c = $$('#health input').find(i => i.value === t.dataset.health); if (c) { c.checked = true; updateNudge(); notes.push(t.dataset.health + ', which needs the Plus plan with dietitian review'); }
+      const c = $$('#health input').find(i => i.value === t.dataset.health); if (c) { c.checked = true; updateNudge(); notes.push(t.dataset.health + ', which a doctor reviews'); }
     }
     const pn = $('#prenote'); pn.textContent = 'Pre-selected for you: ' + notes.join('; ') + '. You can change it in the questionnaire.'; pn.hidden = false;
     e.preventDefault(); show(1, true);
@@ -454,7 +436,7 @@
     const q = new URLSearchParams(location.search), notes = [];
     const g = q.get('goal'), hl = q.get('health'), pl = q.get('plan');
     if (g) { const r = $('input[name=goal][value="' + g + '"]'); if (r) { r.checked = true; const lab = r.closest('label'); notes.push(($('b', lab) || lab).textContent); } }
-    if (hl) { const c = $$('#health input').find(i => i.value === hl); if (c) { c.checked = true; updateNudge(); notes.push(hl + ', which needs the Plus plan with dietitian review'); } }
+    if (hl) { const c = $$('#health input').find(i => i.value === hl); if (c) { c.checked = true; updateNudge(); notes.push(hl + ', which a doctor reviews'); } }
     if (PLANS[pl]) state.prefPlan = pl;
     if (notes.length) { const pn = $('#prenote'); pn.textContent = 'Pre-selected for you: ' + notes.join('; ') + '. You can change it in the questionnaire.'; pn.hidden = false; }
   })();

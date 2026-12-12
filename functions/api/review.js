@@ -6,12 +6,14 @@ import { deliver } from '../_lib/pipeline.js';
 async function who(request, env) {
   const jwt = (request.headers.get('authorization') || '').replace(/^Bearer /i, '');
   const u = await userFromJwt(env, jwt);
-  return u && ['dietitian', 'admin'].includes(u.role) ? u : null;
+  return u && ['dietitian', 'doctor', 'admin'].includes(u.role) ? u : null;
 }
 export async function onRequestGet({ request, env }) {
   const u = await who(request, env); if (!u) return json({ error: 'unauthorized' }, 401);
   const db = sb(env);
-  const rows = await db.select('orders', 'status=eq.in_review&select=id,plan_key,tier,reasons,profile,plan_json,tips,created_at,customers(name)&order=created_at.asc&limit=50');
+  // Doctors see only medical-condition plans. Admins see every plan.
+  const scope = u.role === 'admin' ? '' : '&tier=eq.review';
+  const rows = await db.select('orders', 'status=eq.in_review' + scope + '&select=id,plan_key,tier,reasons,profile,plan_json,tips,created_at,customers(name)&order=created_at.asc&limit=50');
   return json({ items: rows });
 }
 export async function onRequestPost({ request, env }) {
