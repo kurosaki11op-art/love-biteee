@@ -16,7 +16,7 @@ window.REVIEWS = [
   const R = window.REVIEWS.filter(r => r.before && r.after), $ = s => document.querySelector(s), car = $('#rcar');
   if (!car) return;
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-  const pic = (src, label) => { const f = el('figure', 'ph'); const i = el('img'); i.src = src; i.alt = label + ' photo (sample)'; i.width = 540; i.height = 805; i.loading = 'lazy'; i.decoding = 'async'; f.append(i, el('figcaption', '', label)); return f; };
+  const pic = (src, label) => { const f = el('figure', 'rph'); const i = el('img'); i.src = src; i.alt = label + ' photo (sample)'; i.width = 540; i.height = 805; i.loading = 'lazy'; i.decoding = 'async'; f.append(i, el('figcaption', '', label)); return f; };
   R.forEach(r => {
     const c = el('article', 'ba');
     const pics = el('div', 'pics'); pics.append(pic(r.before, 'Before'), pic(r.after, 'After')); c.append(pics);
