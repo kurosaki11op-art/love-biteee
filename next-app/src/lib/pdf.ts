@@ -1,7 +1,7 @@
 // Dependency-free branded PDF for a diet plan. A4, built-in Helvetica (English and Latin characters only), vector logo.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = any;   // plan days, meals and targets arrive as JSON from the database
-type PlanPdfInput = { name: string; planName: string; days: Loose[]; targets: Loose; tips?: string[] | null; reviewed: boolean; reviewerNotes?: string; orderRef: string; goal: string };
+type PlanPdfInput = { name: string; planName: string; days: Loose[]; targets: Loose; tips?: string[] | null; reviewed: boolean; reviewerNotes?: string; orderRef?: string; goal: string };
 const PW = 595, PH = 842, M = 40, CW = PW - 2 * M, BOTTOM = 782;
 type Rgb = number[];
 const C: Record<string, Rgb> = {

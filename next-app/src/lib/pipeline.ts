@@ -40,7 +40,7 @@ export function validateProfile(b: Row | null | undefined): { error: string; p?:
   return { p };
 }
 
-export async function createOrder(env: Env, db: Db, p: ValidProfile, planKey: string, userId?: string | null) {
+export async function createOrder(env: Env, db: Db, p: ValidProfile, planKey: string, userId?: string | null): Promise<Row> {
   const plan = PLANS[planKey]; if (!plan) return { error: 'plan' };
   const price = (await getPrices(env)).price;    // the price set in the content editor
   const a = LB.assess(p);

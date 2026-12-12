@@ -73,3 +73,9 @@ export async function authUser(env: Env, request: Request): Promise<{ id: string
     return u && u.id && u.email ? { id: u.id, email: String(u.email).toLowerCase(), confirmed: !!u.email_confirmed_at } : null;
   } catch { return null; }
 }
+
+// For code paths where the old site assumed Supabase is configured (an unconfigured server crashed into the 500 handler).
+export function sbx(env: Env): Db {
+  const db = sb(env); if (!db) throw new Error('Supabase is not configured');
+  return db;
+}
