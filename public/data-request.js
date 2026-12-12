@@ -11,8 +11,8 @@
     var btn = f.querySelector('button[type=submit],button:not([type])'); if (btn) btn.disabled = true;
     fetch('/api/privacy-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-      .then(function (x) { msg.textContent = x.ok ? (x.j.mode === 'offline' ? 'Prototype mode: nothing was stored. In the live service we reply within 30 days.' : 'Thanks. We have your request and will reply by email within 30 days.') : 'Could not send. Please check the email and try again.'; if (x.ok) f.reset(); if (tsw) tsw.reset(); })
-      .catch(function () { msg.textContent = 'Prototype mode: no server connected, so nothing was sent.'; })
+      .then(function (x) { msg.textContent = x.ok ? (x.j.mode === 'offline' ? 'We could not store your request right now. Please try again later.' : 'Thanks. We have your request and will reply by email within 30 days.') : 'Could not send. Please check the email and try again.'; if (x.ok) f.reset(); if (tsw) tsw.reset(); })
+      .catch(function () { msg.textContent = 'Could not send your request. Please check your connection and try again.'; })
       .finally(function () { if (btn) btn.disabled = false; });
   });
 })();

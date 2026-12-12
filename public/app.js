@@ -414,7 +414,7 @@
     view.append(h('div', { class: 'acts' },
       h('button', { class: 'btn btn-p', type: 'button', onclick: e => savePdf(e.currentTarget) }, 'Save as PDF'),
       h('button', { class: 'linkbtn', type: 'button', onclick: () => location.reload() }, 'Start again')));
-    view.append(h('p', { class: 'disc' }, 'Prototype. Food values and prices are indicative placeholders, so quantities and costs are estimates. General guidance, not medical advice. Weights are for cooked, ready-to-eat food.'));
+    view.append(h('p', { class: 'disc' }, 'General guidance, not medical advice. Food values come from the ICMR-NIN IFCT 2017 where available and are estimates for prepared dishes; costs are indicative. Cooked foods are shown as cooked weight; meat and fish as raw weight.'));
     $('#plan-sec').scrollIntoView({ block: 'start' });
   }
 
