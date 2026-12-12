@@ -135,3 +135,17 @@ header .hdin{justify-content:space-between}header .burger{margin-left:auto}
 .cnote p{margin:0}.cnote a{color:#F6D58E}.cnote button{background:#F6D58E;color:#26401a;border:0;border-radius:999px;padding:10px 18px;min-height:44px;font-weight:600;cursor:pointer;white-space:nowrap}
 @media(max-width:900px){.cnote{bottom:92px!important}}
 .rhead .rctl{margin-left:auto}.rhead{align-items:flex-start}
+
+/* photos and sample plans */
+.pimg{margin:0 0 22px}.pimg img{width:100%;height:auto;aspect-ratio:16/7;object-fit:cover;object-position:center 40%;border-radius:22px;display:block;box-shadow:0 14px 30px -20px rgba(90,40,10,.55)}
+.pimgs{padding-top:6px;padding-bottom:0}.pimgs .pimg{margin:0}
+.fphotos{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:26px 0 8px}.fphotos figure{margin:0}.fphotos img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:18px;display:block;box-shadow:0 12px 26px -18px rgba(90,40,10,.55)}
+.fcap{text-align:center;color:var(--mute);font-size:15px;margin:6px 0 18px}
+.sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:24px 0 8px}.sgrid.two{grid-template-columns:repeat(2,minmax(0,380px));justify-content:center}
+.sgrid figure{margin:0}.sgrid img{width:100%;height:auto;border-radius:18px;border:1px solid var(--line);display:block;box-shadow:0 16px 32px -22px rgba(90,40,10,.6);background:#FFFCF6}
+.samp .ctr{text-align:center;margin-top:22px}
+.pcards a>img{max-width:none;width:calc(100% + 48px);margin:-22px -24px 10px;height:150px;object-fit:cover;border-radius:12px 12px 0 0;display:block}
+@media(max-width:820px){.sgrid:not(.two){display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:8px;scrollbar-width:none}.sgrid:not(.two)::-webkit-scrollbar{display:none}.sgrid:not(.two) figure{flex:0 0 78%;scroll-snap-align:start}.pimg img{aspect-ratio:16/10}}
+@media(max-width:640px){.sgrid.two{grid-template-columns:1fr 1fr;gap:10px}.fphotos{gap:8px}.fphotos img{border-radius:14px}}
+@media(max-width:900px){.samp .ctr{display:none}}
+@media(max-width:640px){.sgrid.two{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:8px;scrollbar-width:none}.sgrid.two::-webkit-scrollbar{display:none}.sgrid.two figure{flex:0 0 78%;scroll-snap-align:start}}
