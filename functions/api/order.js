@@ -11,6 +11,8 @@ export async function onRequestPost({ request, env }) {
   const user = await authUser(env, request);
   if (!user) return json({ error: 'login' }, 401);                 // plans are built inside a member account
   const ip = clientIp(request);
+  // One plan per account: if a paid plan already exists, never charge again. Changes are made from the account page.
+  try { const have = await db.select('orders', 'user_id=eq.' + encodeURIComponent(user.id) + '&status=in.(in_review,paid,approved,sent)&select=id&limit=1'); if (have && have.length) return json({ error: 'has_plan' }, 409); } catch { /* fall through; the webhook still guards the payment */ }
   if (!(await allow(env, 'order:' + ip, 6, 600))) return json({ error: 'slow_down' }, 429);
   let b; try { b = await request.json(); } catch { return json({ error: 'bad_json' }, 400); }
   if (b.consent !== true) return json({ error: 'consent' }, 400);

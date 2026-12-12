@@ -3,7 +3,7 @@ import { LB, PLANS, CHANGE_PRICE } from './engine.js';
 import { clean } from './util.js';
 import { aiNames } from './ai.js';
 import { planPdf } from './pdf.js';
-import { sendMail, planEmail } from './mail.js';
+import { sendMail, planEmail, paidEmail } from './mail.js';
 import { audit } from './sb.js';
 
 const GOALS = ['loss', 'maintain', 'gain', 'muscle'], ACT = ['sedentary', 'light', 'moderate', 'very'], DIETS = ['veg', 'nonveg', 'vegan'], BUDGETS = [0, 150, 250, 400];
@@ -65,6 +65,7 @@ export async function finalizeOrder(env, db, orderId, paymentId, lang = 'en') {
   await db.update('orders', 'id=eq.' + orderId + '&status=eq.draft', patch);
   if (review) {
     if (env.DIETITIAN_EMAIL) await sendMail(env, { to: env.DIETITIAN_EMAIL, subject: 'Plan waiting for review', html: `<p>A ${o.tier === 'review' ? 'medical-condition' : 'standard'} plan is waiting for review (target ${o.tier === 'review' ? '24 to 48 hours' : '6 to 12 hours'}).</p><p><a href="${env.SITE_URL || ''}/review.html">Open the review console</a></p>` });
+    if (o.customers && o.customers.email) { try { await sendMail(env, { to: o.customers.email, subject: 'We have your payment. Your plan is with our team', html: paidEmail(o.customers.name || 'there', o.tier === 'review', env.SITE_URL) }); } catch { /* never block on email */ } }
     await audit(env, 'system', 'queued_for_review', orderId, { reasons: o.reasons });
     return { status: 'in_review' };
   }
@@ -77,7 +78,7 @@ export async function deliver(env, db, o, reviewed, notes) {
   const t = o.plan_json.targets;
   const GN = { loss: 'Healthy weight loss', maintain: 'Healthy living', gain: 'Healthy weight gain', muscle: 'Muscle building' };
   const pdf = planPdf({ goal: GN[o.profile && o.profile.goal] || '', name: o.customers.name, planName: plan.name, days: o.plan_json.days, targets: t, tips: o.tips, reviewerNotes: notes, reviewed, orderRef: String(o.id).slice(0, 8).toUpperCase() });
-  const ok = await sendMail(env, { to: o.customers.email, subject: 'Your Love biteee diet plan', html: planEmail(o.customers.name, reviewed), pdf });
+  const ok = await sendMail(env, { to: o.customers.email, subject: 'Your Love biteee diet plan', html: planEmail(o.customers.name, reviewed, env.SITE_URL), pdf });
   // The plan is released to the member's dashboard even if the email fails, so the 7-day change window always starts.
   await db.update('orders', 'id=eq.' + o.id, { status: 'sent', sent_at: new Date().toISOString() });
   return ok;

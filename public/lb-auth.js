@@ -14,8 +14,21 @@
       return cfg().then(function (c) { return call(c, 'token?grant_type=refresh_token', { refresh_token: s.refresh_token }); }).then(function (x) { if (x.ok && save(x.j)) return x.j.access_token; localStorage.removeItem(KEY); return ''; });
     },
     signIn: function (email, pw) { return cfg().then(function (c) { if (!c.supabaseUrl) return { error: 'Sign-in is not available yet.' }; return call(c, 'token?grant_type=password', { email: email, password: pw }).then(function (x) { return save(x.j) ? {} : { error: 'Wrong email or password, or the email is not confirmed yet.' }; }); }); },
-    signUp: function (email, pw) { return cfg().then(function (c) { if (!c.supabaseUrl) return { error: 'Sign-up is not available yet.' }; return call(c, 'signup', { email: email, password: pw }).then(function (x) { if (!x.ok) return { error: (x.j && (x.j.msg || x.j.error_description)) || 'Could not create the account.' }; if (save(x.j)) return {}; return { confirm: true }; }); }); },
-    reset: function (email) { return cfg().then(function (c) { return c.supabaseUrl ? call(c, 'recover', { email: email }) : null; }); },
+    signUp: function (email, pw) { return cfg().then(function (c) { if (!c.supabaseUrl) return { error: 'Sign-up is not available yet.' }; return call(c, 'signup?redirect_to=' + encodeURIComponent(location.origin + '/account.html'), { email: email, password: pw }).then(function (x) { if (!x.ok) return { error: (x.j && (x.j.msg || x.j.error_description)) || 'Could not create the account.' }; if (save(x.j)) return {}; return { confirm: true }; }); }); },
+    reset: function (email) { return cfg().then(function (c) { return c.supabaseUrl ? call(c, 'recover?redirect_to=' + encodeURIComponent(location.origin + '/account.html'), { email: email }) : null; }); },
+    // Opens an invite or password-reset link: the email link brings a one-time token in the address. Returns {type} or {error} or null.
+    fromLink: function () {
+      var q = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+      if (q.get('error_description')) { history.replaceState(null, '', location.pathname); return Promise.resolve({ error: 'This link has expired or was already used. Use "Forgot password?" to get a new one.' }); }
+      if (!q.get('access_token')) return Promise.resolve(null);
+      var type = q.get('type') || 'recovery', j = { access_token: q.get('access_token'), refresh_token: q.get('refresh_token'), expires_in: +q.get('expires_in') || 3600 };
+      history.replaceState(null, '', location.pathname);
+      return cfg().then(function (c) { return fetch(c.supabaseUrl + '/auth/v1/user', { headers: { apikey: c.anonKey, authorization: 'Bearer ' + j.access_token } }); }).then(function (r) { return r.json(); }).then(function (u) { j.user = u; save(j); return { type: type, email: u && u.email }; }).catch(function () { return { error: 'Could not open that link.' }; });
+    },
+    setPassword: function (pw) {
+      return A.token().then(function (t) { return cfg().then(function (c) { return fetch(c.supabaseUrl + '/auth/v1/user', { method: 'PUT', headers: { apikey: c.anonKey, authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify({ password: pw }) }); }); })
+        .then(function (r) { return r.json().then(function (j) { return r.ok ? {} : { error: (j && (j.msg || j.error_description)) || 'Could not save the password.' }; }); });
+    },
     signOut: function () { localStorage.removeItem(KEY); },
     api: function (path, body) {
       return A.token().then(function (t) {

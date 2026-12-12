@@ -122,6 +122,24 @@
       render(r.j);
     });
   }
-  function boot() { if (LBAuth.email()) load(); }
+  function boot() {
+    LBAuth.fromLink().then(function (x) {
+      if (x && x.error) { $('#aerr').textContent = x.error; return; }
+      if (!x) { if (LBAuth.email()) load(); return; }
+      $('#auth').hidden = true; $('#setpw').hidden = false;
+      $('#spt').textContent = x.type === 'invite' ? 'Welcome. Set your password' : 'Set a new password';
+      $('#sps').textContent = (x.email ? x.email + '. ' : '') + 'Choose a password of at least 8 characters.';
+      $('#spf').addEventListener('submit', function (ev) {
+        ev.preventDefault(); var a = $('#sp1').value, b = $('#sp2').value, er = $('#sperr'); er.textContent = '';
+        if (a.length < 8) { er.textContent = 'Use at least 8 characters.'; return; }
+        if (a !== b) { er.textContent = 'The two passwords do not match.'; return; }
+        $('#spb').disabled = true;
+        LBAuth.setPassword(a).then(function (r) {
+          if (r.error) { er.textContent = r.error; $('#spb').disabled = false; return; }
+          LBAuth.api('/api/review').then(function (rv) { if (rv.status === 200) { location.href = 'review.html'; } else { $('#setpw').hidden = true; load(); } });
+        });
+      });
+    });
+  }
   boot();
 })();

@@ -12,6 +12,7 @@ export function sb(env) {
   };
   return {
     insert: (table, row) => call('/' + table, 'POST', row, 'return=representation').then(r => r[0]),
+    upsert: (table, row) => call('/' + table + '?on_conflict=id', 'POST', row, 'resolution=merge-duplicates,return=representation').then(r => r[0]),
     select: (table, query) => call('/' + table + '?' + query, 'GET'),
     update: (table, query, patch) => call('/' + table + '?' + query, 'PATCH', patch, 'return=representation').then(r => r[0]),
     rpc: (fn, args) => call('/rpc/' + fn, 'POST', args),

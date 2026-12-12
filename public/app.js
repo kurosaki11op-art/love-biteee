@@ -306,7 +306,7 @@
     const tk = truck($('#pay-ok'));
     const done = () => { paying = false; $('#pay-ok').disabled = false; };
     const go = () => { $('#pay').hidden = true; generate().finally(done); };
-    const msgs = { login: 'Please sign in to continue.', slow_down: 'Too many tries. Please wait a few minutes.', blocked: 'Plans are for adults only.', captcha: 'Please complete the check and try again.' };
+    const msgs = { has_plan: 'You already have a plan. Open your account to see it or ask for a change.', login: 'Please sign in to continue.', slow_down: 'Too many tries. Please wait a few minutes.', blocked: 'Plans are for adults only.', captcha: 'Please complete the check and try again.' };
     const fail = code => { done(); if (state.tsw) state.tsw.reset(); let e = $('#pay-err'); if (!e) { e = h('p', { id: 'pay-err', class: 'err', role: 'alert' }); $('#pay-ok').parentNode.before(e); } e.textContent = msgs[code] || 'Something went wrong. Nothing was charged. Please try again.'; };
     const p = state.profile;
     fetch('/api/order', { method: 'POST', headers: { 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify({ profile: p, plan: state.planKey, consent: true, lang: state.lang, turnstile: state.ts }) })
@@ -388,6 +388,7 @@
         h('p', { class: 'fine' }, 'Problem with your plan? Report it within 7 days and we change it, free.'),
         state.orderId ? h('p', { class: 'fine' }, 'Reference ' + state.orderId.slice(0, 8).toUpperCase()) : null,
         h('div', { class: 'acts' }, h('a', { class: 'btn btn-p', href: 'index.html' }, 'Back to home'))));
+      try { localStorage.removeItem('lb-draft'); } catch (e) { /* storage blocked */ }   // paid: the saved answers are no longer needed
       $('#plan-sec').scrollIntoView({ block: 'start' }); return;
     }
     view.append(h('div', { class: 'phead' },
@@ -457,6 +458,23 @@
   $('#l-ta').addEventListener('click', () => applyLang('ta'));
   // Tamil switch is hidden for now: always start in English.
   show(1, true);
+
+  // ---------- already paid? Never show the payment steps again ----------
+  (function alreadyHavePlan() {
+    if (!window.LBAuth || !LBAuth.email()) return;
+    LBAuth.api('/api/my-plans').then(r => {
+      const o = r.ok && r.j.orders && r.j.orders[0]; if (!o) return;
+      const ready = ['approved', 'sent'].includes(o.status), med = o.tier === 'review';
+      $('#build').hidden = true;
+      const box = h('section', { class: 'wz' }, h('div', { class: 'wrap' }, h('div', { class: 'confirm' },
+        h('div', { class: 'tick', 'aria-hidden': 'true' }, '\u2713'),
+        h('h2', {}, ready ? 'Your plan is ready.' : 'Your plan is with our team.'),
+        h('p', {}, ready ? 'Open your account to see your 7-day menu and track your progress.' : (med ? 'A doctor and our team are reviewing it. This takes 24 to 48 hours.' : 'Our team is reviewing it. This takes 6 to 12 hours.') + ' We will email ' + LBAuth.email() + ' when it is ready.'),
+        h('p', { class: 'fine' }, 'You have already paid, so there is nothing more to pay. If something is not right, report it from your account.'),
+        h('div', { class: 'acts' }, h('a', { class: 'btn btn-p', href: 'account.html' }, 'Open my account')))));
+      $('#build').before(box);
+    }).catch(() => {});
+  })();
 
   // ---------- links from program pages and the home page: ?goal= ?health= ?plan= ----------
   (function prefill() {

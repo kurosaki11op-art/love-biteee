@@ -8,11 +8,11 @@
   }
   $('#lg').addEventListener('submit', function (e) { e.preventDefault(); LBAuth.signIn($('#em').value, $('#pw').value).then(function (r) { if (r.error) { $('#st').textContent = r.error; return; } load(); }); });
   $('#out').onclick = function () { LBAuth.signOut(); location.reload(); };
-  $('#tp').onclick = function () { tab = 'plans'; draw(); }; $('#tc').onclick = function () { tab = 'changes'; draw(); };
+  $('#tp').onclick = function () { tab = 'plans'; draw(); }; $('#tc').onclick = function () { tab = 'changes'; draw(); }; $('#tt').onclick = function () { tab = 'team'; draw(); };
   function load() {
     LBAuth.api('/api/review').then(function (r) {
       if (r.status === 401) { $('#st').textContent = LBAuth.email() ? 'This account is not a doctor or admin account.' : 'Sign in with your doctor or admin account.'; return; }
-      data = r.j; $('#lg').hidden = true; $('#tabs').hidden = false; $('#out').hidden = false; $('#who').textContent = LBAuth.email() + ' (' + data.role + ')'; draw();
+      data = r.j; $('#lg').hidden = true; $('#tabs').hidden = false; $('#out').hidden = false; $('#who').textContent = LBAuth.email() + ' (' + data.role + ')'; $('#tt').hidden = data.role !== 'admin'; draw();
     });
   }
   function editor(order) {
@@ -46,7 +46,23 @@
       h('div', { class: 'pf' }, pf), ed.el, notes,
       h('div', { class: 'acts' }, h('button', { class: 'sv', onclick: function () { send('save'); } }, 'Save edits'), h('button', { onclick: function () { send('approve'); } }, isChange ? 'Send updated plan' : 'Approve and send'), h('button', { class: 'no', onclick: function () { if (confirm('Reject this?')) send('reject'); } }, 'Reject')), st);
   }
+  function team() {
+    $('#tp').classList.remove('on'); $('#tc').classList.remove('on'); var box = $('#list'); box.replaceChildren(); $('#st').textContent = '';
+    var em = h('input', { type: 'email', placeholder: 'Their email', 'aria-label': 'Email to invite', autocomplete: 'off' }), rl = h('select', { 'aria-label': 'Role' }, h('option', { value: 'doctor' }, 'Doctor (medical-condition plans)'), h('option', { value: 'dietitian' }, 'Dietitian (standard plans)'), h('option', { value: 'admin' }, 'Admin (everything)'));
+    rl.style.cssText = 'font:inherit;padding:10px;border:1.5px solid #CDBF9F;border-radius:10px;width:100%;margin:6px 0';
+    var msg = h('p', { class: 'meta', role: 'status' }), list = h('div', {});
+    var go = h('button', { type: 'button', onclick: function () {
+      msg.textContent = 'Sending…';
+      LBAuth.api('/api/team', { email: em.value, role: rl.value }).then(function (r) {
+        if (r.ok) { msg.textContent = r.j.existing ? 'That person already has an account. Their role is updated.' : 'Invite sent. They get an email with a link to set their own password.'; em.value = ''; show(); }
+        else msg.textContent = r.j.error === 'bad_email' ? 'Enter a valid email.' : 'Could not send the invite.';
+      });
+    } }, 'Send invite');
+    function show() { LBAuth.api('/api/team').then(function (r) { list.replaceChildren(); ((r.j && r.j.team) || []).forEach(function (m) { list.append(h('p', { class: 'meta' }, (m.email || m.id) + ' · ' + m.role + (m.joined ? '' : ' · invite not accepted yet'))); }); }); }
+    box.append(h('div', { class: 'it' }, h('h3', {}, 'Invite a team member'), h('p', { class: 'meta' }, 'They get an email, open the link and choose their own password.'), em, rl, h('div', { class: 'acts' }, go), msg, h('h3', {}, 'Team'), list)); show();
+  }
   function draw() {
+    $('#tt').classList.toggle('on', tab === 'team'); if (tab === 'team') { return team(); }
     $('#tp').classList.toggle('on', tab === 'plans'); $('#tc').classList.toggle('on', tab === 'changes');
     $('#tp').textContent = 'New plans (' + data.items.length + ')'; $('#tc').textContent = 'Change requests (' + data.changes.length + ')';
     var box = $('#list'); box.replaceChildren();
