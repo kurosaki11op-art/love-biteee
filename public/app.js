@@ -306,7 +306,7 @@
     const tk = truck($('#pay-ok'));
     const done = () => { paying = false; $('#pay-ok').disabled = false; };
     const go = () => { $('#pay').hidden = true; generate().finally(done); };
-    const msgs = { has_plan: 'You already have a plan. Open your account to see it or ask for a change.', login: 'Please sign in to continue.', slow_down: 'Too many tries. Please wait a few minutes.', blocked: 'Plans are for adults only.', captcha: 'Please complete the check and try again.' };
+    const msgs = { network: 'Connection lost. Nothing was charged. Check your internet and try again.', has_plan: 'You already have a plan. Open your account to see it or ask for a change.', login: 'Please sign in to continue.', slow_down: 'Too many tries. Please wait a few minutes.', blocked: 'Plans are for adults only.', captcha: 'Please complete the check and try again.' };
     const fail = code => { done(); if (state.tsw) state.tsw.reset(); let e = $('#pay-err'); if (!e) { e = h('p', { id: 'pay-err', class: 'err', role: 'alert' }); $('#pay-ok').parentNode.before(e); } e.textContent = msgs[code] || 'Something went wrong. Nothing was charged. Please try again.'; };
     const p = state.profile;
     fetch('/api/order', { method: 'POST', headers: { 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify({ profile: p, plan: state.planKey, consent: true, lang: state.lang, turnstile: state.ts }) })
@@ -321,7 +321,7 @@
           const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = open; s.onerror = () => fail(); document.head.append(s);
         });
       })
-      .catch(() => tk.stop(true).then(go));                        // no API reachable (static preview): demo flow
+      .catch(e => { if (e instanceof TypeError) return tk.stop(false).then(() => fail('network')); return tk.stop(true).then(go); });   // lost connection: say so. Only a missing API (static preview) falls back to the demo flow
   }
 
   // ---------- generation ----------
