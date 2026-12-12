@@ -20,14 +20,21 @@ export function sb(env) {
   };
 }
 // Verify a dietitian's login token with Supabase Auth and read their role.
-export async function userFromJwt(env, jwt) {
+// The sign-in level of a token: "aal2" means the person also entered a two-step code.
+const aalOf = jwt => { try { return JSON.parse(atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal || 'aal1'; } catch { return 'aal1'; } };
+// Staff must have passed two-step login (aal2) unless REQUIRE_2FA is set to "off". Pass {allowAal1:true} only to ask
+// "who is this and do they still need to set up two-step login?".
+export async function userFromJwt(env, jwt, opts = {}) {
   if (!jwt || !env.SUPABASE_URL) return null;
   const r = await fetchT(env.SUPABASE_URL.replace(/\/$/, '') + '/auth/v1/user', { headers: { apikey: env.SUPABASE_ANON_KEY, authorization: 'Bearer ' + jwt } }, 8000);
   if (!r.ok) return null;
   const u = await r.json();
   const db = sb(env); if (!db) return null;
   const p = await db.select('profiles', 'id=eq.' + encodeURIComponent(u.id) + '&select=role');
-  return p && p[0] ? { id: u.id, email: u.email, role: p[0].role } : null;
+  if (!p || !p[0]) return null;
+  const aal = aalOf(jwt);
+  if (env.REQUIRE_2FA !== 'off' && aal !== 'aal2' && !opts.allowAal1) return null;
+  return { id: u.id, email: u.email, role: p[0].role, aal };
 }
 // Returns true when the caller is within the limit. Fails open only if the database is unreachable.
 export async function allow(env, key, max, windowSeconds) {

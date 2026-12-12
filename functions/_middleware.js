@@ -2,10 +2,21 @@
 // URLs stay the same (internal rewrite). ?device=m|t|d sets a cookie to force one.
 const PHONE = /iPhone|iPod|Android.*Mobile|Windows Phone|Mobi/i;
 const TABLET = /iPad|Tablet|Silk|Kindle|Android(?!.*Mobile)/i;
-export async function onRequest({ request, env, next }) {
+import { logError } from './_lib/errors.js';
+export async function onRequest({ request, env, next, waitUntil }) {
   const url = new URL(request.url);
   const path = url.pathname;
-  if (request.method !== 'GET' || path.startsWith('/api/') || /\.[a-z0-9]+$/i.test(path) || /^\/(m|t)(\/|$)/.test(path)) return next();
+  if (path.startsWith('/api/')) {          // error monitoring for every API route
+    try {
+      const r = await next();
+      if (r.status >= 500 && r.status !== 503 && path !== '/api/client-error') waitUntil(logError(env, 'api', 'HTTP ' + r.status + ' on ' + request.method + ' ' + path, { url: path }));
+      return r;
+    } catch (e) {
+      waitUntil(logError(env, 'api', e, { url: path }));
+      return new Response(JSON.stringify({ error: 'server_error' }), { status: 500, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
+  }
+  if (request.method !== 'GET' || /\.[a-z0-9]+$/i.test(path) || /^\/(m|t)(\/|$)/.test(path)) return next();
   const q = url.searchParams.get('device');
   const cookie = (request.headers.get('cookie') || '').match(/(?:^|;\s*)lb_dev=([mtd])/);
   let dev = q && /^[mtd]$/.test(q) ? q : cookie ? cookie[1] : '';

@@ -27,11 +27,11 @@ export async function onRequestPost({ request, env }) {
 
   if (env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET) {
     try {
-      const r = await fetchT('https://api.razorpay.com/v1/orders', { method: 'POST', headers: { authorization: 'Basic ' + btoa(env.RAZORPAY_KEY_ID + ':' + env.RAZORPAY_KEY_SECRET), 'content-type': 'application/json' }, body: JSON.stringify({ amount: plan.price * 100, currency: 'INR', receipt: order.id.slice(0, 40), notes: { order_id: order.id } }) }, 10000);
+      const r = await fetchT('https://api.razorpay.com/v1/orders', { method: 'POST', headers: { authorization: 'Basic ' + btoa(env.RAZORPAY_KEY_ID + ':' + env.RAZORPAY_KEY_SECRET), 'content-type': 'application/json' }, body: JSON.stringify({ amount: made.price * 100, currency: 'INR', receipt: order.id.slice(0, 40), notes: { order_id: order.id } }) }, 10000);
       if (!r.ok) return json({ error: 'payment_unavailable' }, 502);
       const ro = await r.json();
       await db.update('orders', 'id=eq.' + order.id, { razorpay_order_id: ro.id });
-      return json({ mode: 'live', orderId: order.id, keyId: env.RAZORPAY_KEY_ID, razorpayOrderId: ro.id, amount: plan.price * 100, tier: made.tier });
+      return json({ mode: 'live', orderId: order.id, keyId: env.RAZORPAY_KEY_ID, razorpayOrderId: ro.id, amount: made.price * 100, tier: made.tier });
     } catch { return json({ error: 'payment_unavailable' }, 502); }
   }
   // No payment keys yet: record the order and run the rest of the pipeline as if payment succeeded.

@@ -8,11 +8,18 @@
   }
   $('#lg').addEventListener('submit', function (e) { e.preventDefault(); LBAuth.signIn($('#em').value, $('#pw').value).then(function (r) { if (r.error) { $('#st').textContent = r.error; return; } load(); }); });
   $('#out').onclick = function () { LBAuth.signOut(); location.reload(); };
-  $('#tp').onclick = function () { tab = 'plans'; draw(); }; $('#tc').onclick = function () { tab = 'changes'; draw(); }; $('#tt').onclick = function () { tab = 'team'; draw(); }; $('#td').onclick = function () { tab = 'privacy'; draw(); };
+  $('#tp').onclick = function () { tab = 'plans'; draw(); }; $('#tc').onclick = function () { tab = 'changes'; draw(); }; $('#tt').onclick = function () { tab = 'team'; draw(); }; $('#td').onclick = function () { tab = 'privacy'; draw(); }; $('#tr').onclick = function () { tab = 'reviews'; draw(); }; $('#tw').onclick = function () { tab = 'website'; draw(); }; $('#te').onclick = function () { tab = 'errors'; draw(); };
   function load() {
     LBAuth.api('/api/review').then(function (r) {
-      if (r.status === 401) { $('#st').textContent = LBAuth.email() ? 'This account is not a doctor or admin account.' : 'Sign in with your doctor or admin account.'; return; }
-      data = r.j; $('#lg').hidden = true; $('#tabs').hidden = false; $('#out').hidden = false; $('#who').textContent = LBAuth.email() + ' (' + data.role + ')'; $('#tt').hidden = $('#td').hidden = data.role !== 'admin'; draw();
+      if (r.status === 401) {
+        if (!LBAuth.email()) { $('#st').textContent = 'Sign in with your doctor or admin account.'; return; }
+        LBAuth.api('/api/staff-status').then(function (s) {   // staff who have not passed two-step login yet
+          if (s.status === 200 && s.j.enforced && !s.j.aal2) { $('#lg').hidden = true; $('#out').hidden = false; $('#st').textContent = ''; LBMfa.run($('#list'), function () { $('#list').replaceChildren(); load(); }); }
+          else $('#st').textContent = 'This account is not a doctor or admin account.';
+        });
+        return;
+      }
+      data = r.j; $('#lg').hidden = true; $('#tabs').hidden = false; $('#out').hidden = false; $('#who').textContent = LBAuth.email() + ' (' + data.role + ')'; $('#tt').hidden = $('#td').hidden = $('#tw').hidden = $('#te').hidden = data.role !== 'admin'; draw();
     });
   }
   function editor(order) {
@@ -74,7 +81,9 @@
     box.append(h('div', { class: 'it' }, h('h3', {}, 'Invite a team member'), h('p', { class: 'meta' }, 'They get an email, open the link and choose their own password.'), em, rl, h('div', { class: 'acts' }, go), msg, h('h3', {}, 'Team'), list)); show();
   }
   function draw() {
+    ['reviews', 'website', 'errors'].forEach(function (k) { $('#t' + k[0]).classList.toggle('on', tab === k); });
     $('#tt').classList.toggle('on', tab === 'team'); $('#td').classList.toggle('on', tab === 'privacy'); if (tab === 'team') { return team(); } if (tab === 'privacy') { return privacy(); }
+    if (tab === 'reviews' || tab === 'website' || tab === 'errors') { $('#tp').classList.remove('on'); $('#tc').classList.remove('on'); var cb = $('#list'); cb.replaceChildren(); $('#st').textContent = ''; return LBCMS[tab](cb, $('#st')); }
     $('#tp').classList.toggle('on', tab === 'plans'); $('#tc').classList.toggle('on', tab === 'changes');
     $('#tp').textContent = 'New plans (' + data.items.length + ')'; $('#tc').textContent = 'Change requests (' + data.changes.length + ')';
     var box = $('#list'); box.replaceChildren();

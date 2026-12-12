@@ -29,6 +29,15 @@
       return A.token().then(function (t) { return cfg().then(function (c) { return fetch(c.supabaseUrl + '/auth/v1/user', { method: 'PUT', headers: { apikey: c.anonKey, authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify({ password: pw }) }); }); })
         .then(function (r) { return r.json().then(function (j) { return r.ok ? {} : { error: (j && (j.msg || j.error_description)) || 'Could not save the password.' }; }); });
     },
+    // Two-step login helpers (used by mfa.js): save a new session and call Supabase Auth with the current token.
+    setSession: function (j) { return save(j); },
+    gotrue: function (path, method, body) {
+      return A.token().then(function (t) { return cfg().then(function (c) {
+        var o = { method: method || 'GET', headers: { apikey: c.anonKey, authorization: 'Bearer ' + t, 'content-type': 'application/json' } };
+        if (body) o.body = JSON.stringify(body);
+        return fetch(c.supabaseUrl + '/auth/v1/' + path, o).then(function (r) { return r.text().then(function (x) { var j = {}; try { j = x ? JSON.parse(x) : {}; } catch (e) {} return { ok: r.ok, status: r.status, j: j }; }); });
+      }); });
+    },
     signOut: function () { localStorage.removeItem(KEY); },
     api: function (path, body) {
       return A.token().then(function (t) {

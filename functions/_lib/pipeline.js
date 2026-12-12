@@ -1,5 +1,6 @@
 // The automation: validate -> triage -> build in code -> (pay) -> AI names -> review or send.
 import { LB, PLANS, CHANGE_PRICE } from './engine.js';
+import { getPrices } from './cms.js';
 import { clean, fetchT } from './util.js';
 import { aiNames } from './ai.js';
 import { planPdf } from './pdf.js';
@@ -38,14 +39,15 @@ export function validateProfile(b) {
 
 export async function createOrder(env, db, p, planKey, userId) {
   const plan = PLANS[planKey]; if (!plan) return { error: 'plan' };
+  const price = (await getPrices(env)).price;    // the price set in the content editor
   const a = LB.assess(p);
   if (a.blocked) return { error: 'blocked', reasons: a.reasons };
   const built = LB.build(p, plan.days);
   const cust = await db.insert('customers', { name: p.name, phone: p.phone, email: p.email });
   // Health details are kept apart from contact details so a reviewer only sees what they need.
   const anon = { age: p.age, sex: p.sex, height: p.height, weight: p.weight, goal: p.goal, activity: p.activity, budget: p.budget, diet: p.diet, region: p.region, allergies: p.allergies, health: p.health, life: p.life };
-  const order = await db.insert('orders', { customer_id: cust.id, user_id: userId || null, plan_key: planKey, amount_inr: plan.price, status: 'draft', tier: a.tier, reasons: a.reasons, profile: anon, plan_json: built });
-  return { order, tier: a.tier, built };
+  const order = await db.insert('orders', { customer_id: cust.id, user_id: userId || null, plan_key: planKey, amount_inr: price, status: 'draft', tier: a.tier, reasons: a.reasons, profile: anon, plan_json: built });
+  return { order, tier: a.tier, built, price };
 }
 
 // Called once payment is confirmed (webhook) or immediately in demo mode. Safe to call twice.

@@ -2,7 +2,7 @@
 // POST /api/account: { action: 'report' | 'change' | 'log' }.
 import { json, sameOrigin, clean, clientIp, fetchT } from '../_lib/util.js';
 import { sb, authUser, allow, audit } from '../_lib/sb.js';
-import { CHANGE_PRICE } from '../_lib/engine.js';
+import { getPrices } from '../_lib/cms.js';
 import { reconcileUser, reconcileChanges } from '../_lib/pipeline.js';
 
 const RELEASED = ['paid', 'approved', 'sent'];
@@ -10,6 +10,7 @@ const DAY = 86400000;
 const addMonths = (d, n) => { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; };
 
 export async function onRequestGet({ request, env }) {
+  const CHANGE_PRICE = (await getPrices(env)).change;
   const user = await authUser(env, request); if (!user) return json({ error: 'login' }, 401);
   const db = sb(env); if (!db) return json({ orders: [], requests: [], logs: [], price: CHANGE_PRICE });
   // Link plans bought with the same email before the account existed. Only for a confirmed email, so nobody can claim someone else's plan.
@@ -28,6 +29,7 @@ export async function onRequestGet({ request, env }) {
 }
 
 export async function onRequestPost({ request, env }) {
+  const CHANGE_PRICE = (await getPrices(env)).change;
   if (!sameOrigin(request)) return json({ error: 'forbidden' }, 403);
   const user = await authUser(env, request); if (!user) return json({ error: 'login' }, 401);
   const db = sb(env); if (!db) return json({ error: 'offline' }, 503);

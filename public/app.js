@@ -6,6 +6,8 @@
   const PLANS = {
     plan: { name: 'Love biteee plan', price: 911, days: 7, review: true },
   };
+  let CHG = 99;   // price of a change after 7 days; both prices can be changed in the content editor
+  fetch('/api/content').then(r => r.ok ? r.json() : null).then(c => { if (c) { PLANS.plan.price = c.price; CHG = c.change_price; } }).catch(() => {});
   const ALLERGIES = ['Milk', 'Gluten', 'Nuts', 'Egg', 'Fish and shellfish', 'Soy', 'Sesame'];
   const HEALTH = ['Diabetes', 'Thyroid condition', 'PCOS or PCOD', 'Heart or blood pressure', 'Kidney condition', 'Pregnant or breastfeeding', 'Eating disorder history'];
   const GOAL_TXT = { loss: 'lose weight', maintain: 'maintain weight', gain: 'gain weight', muscle: 'build muscle' };
@@ -218,7 +220,7 @@
       'Free changes if you report a problem within 7 days'];
     box.append(h('label', { class: 'opt' }, inp, h('div', {}, h('b', {}, pl.name), h('span', { class: 'pp' }, inr(pl.price)), h('small', {}, 'Pay once, no subscription. Delivered in ' + (med ? '24 to 48 hours' : '6 to 12 hours') + '.'),
       h('ul', { class: 'inc' }, inc.map(x => h('li', {}, x))))));
-    box.append(h('p', { class: 'fine' }, 'Not right? Report it within 7 days and we change it, free. After that, every change or new plan is ' + inr(99) + ', each time. We refund in full only if we cannot deliver your plan or you are charged twice.'));
+    box.append(h('p', { class: 'fine' }, 'Not right? Report it within 7 days and we change it, free. After that, every change or new plan is ' + inr(CHG) + ', each time. We refund in full only if we cannot deliver your plan or you are charged twice.'));
   }
 
   // ---------- navigation ----------
