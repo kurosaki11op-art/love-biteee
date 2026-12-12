@@ -13,26 +13,21 @@ window.REVIEWS = [
   ,{ sample:true, name:'Sample J', city:'Chennai', age:45, tag:'Weight loss', photo:'media/t2.webp', before:'media/b7-before.webp', after:'media/b7-after.webp', start:96, now:84, months:6, line:'stopped late dinners', tail:'and kept the foods he loves!', quote:'Desk job, no gym. Just a plan I could follow.' }
 ];
 (() => {
-  const R = window.REVIEWS.filter(r => r.before && r.after), ALL = window.REVIEWS, $ = s => document.querySelector(s);
-  const row = $('#rrow'), car = $('#rcar'); if (!row || !car) return;
+  const R = window.REVIEWS.filter(r => r.before && r.after), $ = s => document.querySelector(s), car = $('#rcar');
+  if (!car) return;
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-  // marquee of small reviews
-  const mk = r => { const c = el('div', 'mini'); c.append(el('span', 'stars', '★★★★★'), el('p', '', '“' + r.quote + '”')); const f = el('div', 'mf'); const a = el('span', 'ini', r.name.slice(-1)); const w = el('div'); w.append(el('b', '', r.name), el('small', '', r.city)); f.append(a, w, el('em', '', (r.now > r.start ? '+' : '−') + Math.abs(r.start - r.now) + ' kg')); c.append(f); return c; };
-  [...ALL, ...ALL].forEach(r => row.append(mk(r)));
-  // before/after cards
+  const pic = (src, label) => { const f = el('figure', 'ph'); const i = el('img'); i.src = src; i.alt = label + ' photo (sample)'; i.width = 540; i.height = 805; i.loading = 'lazy'; i.decoding = 'async'; f.append(i, el('figcaption', '', label)); return f; };
   R.forEach(r => {
-    const c = el('article', 'ba'); 
-    const bd = el('div', 'bd'); const bi = el('img'); bi.src = r.before || r.photo; bi.alt = ''; bi.width = 540; bi.height = 805; bd.append(bi, el('div', 'bdo')); c.append(bd); const top = el('div', 'bt'); top.append(el('span', 'tg', r.tag), el('span', 'cy', r.city + ' · ' + r.age + (r.sample ? ' · Sample' : ''))); c.append(top);
-    const ph = el('div', 'bp'); const ib = el('img', 'ib'); ib.src = r.before || r.photo; ib.alt = ''; ib.width = 540; ib.height = 805; ib.loading = 'lazy'; const ia = el('img', 'ia'); ia.src = r.after || r.photo; ia.width = 540; ia.height = 805; ia.alt = ''; ia.loading = 'lazy'; const orb = el('div', 'orb'); orb.append(el('i', 'dotm')); const lb = el('span', 'lb', 'Before'); ph.append(ib, ia, orb); c.append(ph); const tg2 = el('div', 'seg'); const bB = el('button', 'on', 'Before'), bA = el('button', '', 'After'); bB.type = bA.type = 'button'; tg2.append(bB, bA); c.append(tg2);
-    
-    const bot = el('div', 'bb'); const t = el('div', 'tx'); const nb = el('b', '', r.name + ' '); nb.append(el('em', 'ring', r.line), document.createTextNode(' ' + (r.tail || ''))); t.append(nb); const st = el('div', 'st'); const diff = Math.abs(r.start - r.now); const big = el('strong', '', '0'); st.append(big, el('small', '', r.now > r.start ? 'KG UP' : 'KG DOWN'), el('small', 'mo', r.months + ' MONTHS'));
-    bot.append(t, st); c.append(bot); c.append(el('p', 'bq', r.quote));
-    let after = false, paused = false; const set = a => { after = a; orb.style.animation = 'none'; void orb.offsetWidth; orb.style.animation = ''; c.classList.toggle('af', a); if (a) { if (window.LBcountUp) window.LBcountUp(big, diff, 1100); else big.textContent = diff; } else big.textContent = '0'; bB.classList.toggle('on', !a); bA.classList.toggle('on', a); bB.setAttribute('aria-pressed', !a); bA.setAttribute('aria-pressed', a); bi.src = a ? r.after : r.before; };
-    setTimeout(() => setInterval(() => { if (!paused && !c.matches(':hover') && !document.hidden) set(!after); }, 3200), R.indexOf(r) * 1000);
-    bB.addEventListener('click', e => { e.stopPropagation(); paused = true; set(false); }); bA.addEventListener('click', e => { e.stopPropagation(); paused = true; set(true); });
+    const c = el('article', 'ba');
+    const pics = el('div', 'pics'); pics.append(pic(r.before, 'Before'), pic(r.after, 'After')); c.append(pics);
+    const diff = Math.abs(r.start - r.now);
+    c.append(el('div', 'res', diff + ' kg ' + (r.now > r.start ? 'up' : 'down') + ' in ' + r.months + ' months'));
+    c.append(el('blockquote', 'bq', '\u201C' + r.quote + '\u201D'));
+    c.append(el('p', 'who', r.name + ', ' + r.city + ' \u00B7 ' + r.tag + ' \u00B7 Sample'));
     car.append(c);
   });
-  const upd = () => { $('#rprev').disabled = car.scrollLeft < 4; $('#rnext').disabled = car.scrollLeft + car.clientWidth >= car.scrollWidth - 4; }; car.addEventListener('scroll', upd, { passive: true }); upd();
+  const upd = () => { $('#rprev').disabled = car.scrollLeft < 4; $('#rnext').disabled = car.scrollLeft + car.clientWidth >= car.scrollWidth - 4; };
+  car.addEventListener('scroll', upd, { passive: true }); upd();
   const step = () => car.querySelector('.ba').offsetWidth + 16;
   $('#rprev').addEventListener('click', () => car.scrollBy({ left: -step(), behavior: 'smooth' }));
   $('#rnext').addEventListener('click', () => car.scrollBy({ left: step(), behavior: 'smooth' }));
