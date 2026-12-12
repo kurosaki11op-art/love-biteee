@@ -53,6 +53,7 @@
   function assess(p) {
     const reasons = [];
     if (p.age < 18) return { blocked: true, tier: 'blocked', reasons: ['Love biteee plans are for adults (18+).'] };
+    if ((p.health || []).includes('Eating disorder history')) return { blocked: true, tier: 'blocked', reasons: ['We do not provide plans for anyone with an eating-disorder history. Please speak to a doctor.'] };
     const t = targets(p);
     if (p.age > 60) reasons.push('Age over 60');
     if (t.bmi < 18.5) reasons.push('BMI below 18.5');

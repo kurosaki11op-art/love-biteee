@@ -130,7 +130,7 @@ input.bad,select.bad{border-color:var(--spice)}
 .meal{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;margin-bottom:12px}
 .meal .mh{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
 .meal .lab{font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:var(--gold-d);font-weight:700}
-.meal h4{font-family:var(--serif);font-size:24px;color:var(--em);margin:2px 0 10px;font-weight:600;line-height:1.2}
+.meal .fh,.meal h4{font-family:var(--serif);font-size:24px;color:var(--em);margin:2px 0 10px;font-weight:600;line-height:1.2}
 .meal .k{font-size:14px;color:var(--mute)}
 .it{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-top:1px dashed var(--line);font-size:14px}
 .it .q{color:var(--mute);margin-left:6px}
@@ -282,7 +282,7 @@ footer{background:#06201A}
 .mega{position:absolute;top:calc(100% + 18px);left:50%;transform:translate(-30%,6px);width:min(760px,92vw);background:#FBF7EC;color:var(--ink);border-radius:22px;padding:22px;display:grid;grid-template-columns:1fr 1fr 220px;gap:22px;box-shadow:0 30px 70px rgba(0,0,0,.3);opacity:0;visibility:hidden;transition:opacity .2s,transform .2s,visibility .2s}
 .ni::after{content:"";position:absolute;left:-20px;right:-20px;top:100%;height:22px}
 .ni:hover .mega,.ni:focus-within .mega{opacity:1;visibility:visible;transform:translate(-30%,0)}
-.mc h4{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--terra);margin-bottom:10px;font-family:var(--sans)}
+.mc .fh{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--terra);margin-bottom:10px;font-family:var(--sans)}
 .mc a{display:block;padding:10px 12px;border-radius:12px;text-decoration:none;color:var(--ink)}
 .mc a:hover{background:#EFE6D2}.mc a b{display:block;font-size:15px}.mc a span{font-size:13px;color:var(--mute)}
 .mstory{display:flex;flex-direction:column;justify-content:flex-end;padding:18px;border-radius:16px;background:var(--dk);color:var(--iv);text-decoration:none;min-height:150px}
@@ -532,7 +532,7 @@ input.ok{border-color:#2F9E6E!important;background:#F2FBF6 url("data:image/svg+x
 .fcta::before{width:260px;height:260px;background:var(--saffron);left:-70px;top:-90px;opacity:.9}
 .fcta::after{width:200px;height:100px;border-radius:200px 200px 0 0;background:var(--coral);right:8%;bottom:0;animation-delay:-5s}
 .fcols{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:40px;padding:64px 0 40px}
-.fcols h4{color:var(--gold);font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:14px;font-family:var(--sans)}
+.fcols .fh{color:var(--gold);font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:14px;font-family:var(--sans)}
 .fcols a{display:block;color:#CFE0D5;text-decoration:none;padding:5px 0;transition:color .2s,padding .2s}
 .fcols a:hover{color:#fff;padding-left:6px}
 .fcols .brand{padding:0}.fcols .fbrand p{margin-top:14px;max-width:34ch;line-height:1.6}
@@ -607,3 +607,26 @@ header.pill.open .burger i::after{transform:translateY(-6px) rotate(-45deg)}
 .faqhome summary{cursor:pointer;padding:14px 0;font-weight:600;font-size:17px;color:#12281F;list-style:none;display:flex;justify-content:space-between;gap:16px}
 .faqhome summary::after{content:"+";font-size:22px;color:#C8A24A}.faqhome details[open] summary::after{content:"\2212"}
 .faqhome p{margin:0 0 16px;line-height:1.65;color:#3E4B44}
+/* CRO audit fixes: legible small text, 44px tap targets, star contrast, heading-free footer labels */
+.fh{margin:0}.stars{color:#9A6B00!important}
+.st small,.bt .tg,.smp,.tag,.demo,.ringbox .c small,.prog i::after{font-size:12px!important}
+@media(max-width:860px){
+ a,button,summary,.chip,[role=tab]{min-height:44px}
+ .fcols a,.sitefoot a,.mc a,.fbase a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+ header a:not(.btn):not(.brand),.lang button{min-width:44px;display:inline-flex;align-items:center;justify-content:center}
+ p a,li a,.fine a{display:inline-block;padding:10px 2px}
+}
+/* header fit: language switch must stay inside the pill on narrow phones */
+@media(max-width:860px){
+ header .lang{flex:none;display:inline-flex;overflow:hidden}
+ header .lang button{min-width:0!important;min-height:36px;padding:0 11px;white-space:nowrap;font-size:13px}
+ header .burger{flex:none}
+}
+/* reserve the live sample card's height so deferred scripts filling it cannot push the page down */
+@media(max-width:560px){.hvis .sample{min-height:538px}#htabs{min-height:94px}#hmeals{min-height:222px}}
+/* reserve space for content that scripts fill in, so nothing jumps */
+#pk{min-height:360px}
+@media(min-width:900px){#pk{min-height:300px}}
+/* supplied logo badge in header and footer */
+.brand img.mk{width:44px;height:44px;border-radius:12px;flex:none;display:block}
+@media(max-width:860px){.brand img.mk{width:40px;height:40px}}

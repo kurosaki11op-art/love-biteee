@@ -1,6 +1,6 @@
 // POST /api/order: validates everything again, stores the order and starts payment.
 import { json, sameOrigin, clientIp, turnstileOk, fetchT } from '../_lib/util.js';
-import { sb, allow } from '../_lib/sb.js';
+import { sb, allow, authUser } from '../_lib/sb.js';
 import { PLANS } from '../_lib/engine.js';
 import { validateProfile, createOrder, finalizeOrder } from '../_lib/pipeline.js';
 
@@ -8,15 +8,17 @@ export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return json({ error: 'forbidden' }, 403);
   const db = sb(env);
   if (!db) return json({ mode: 'offline' });                      // no database yet: the page falls back to the demo flow
+  const user = await authUser(env, request);
+  if (!user) return json({ error: 'login' }, 401);                 // plans are built inside a member account
   const ip = clientIp(request);
   if (!(await allow(env, 'order:' + ip, 6, 600))) return json({ error: 'slow_down' }, 429);
   let b; try { b = await request.json(); } catch { return json({ error: 'bad_json' }, 400); }
   if (b.consent !== true) return json({ error: 'consent' }, 400);
   if (!(await turnstileOk(env, b.turnstile, ip))) return json({ error: 'captcha' }, 400);
-  const v = validateProfile(b.profile); if (v.error) return json({ error: v.error }, 400);
+  const v = validateProfile({ ...(b.profile || {}), email: user.email }); if (v.error) return json({ error: v.error }, 400);
   const planKey = String(b.plan || '');
   let made;
-  try { made = await createOrder(env, db, v.p, planKey); } catch (e) { return json({ error: 'server' }, 500); }
+  try { made = await createOrder(env, db, v.p, planKey, user.id); } catch (e) { return json({ error: 'server' }, 500); }
   if (made.error) return json({ error: made.error, reasons: made.reasons }, made.error === 'needs_plus' ? 409 : 400);
   const order = made.order, plan = PLANS[planKey];
 

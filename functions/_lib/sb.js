@@ -36,3 +36,13 @@ export async function audit(env, actor, action, target, meta) {
   const db = sb(env); if (!db) return;
   try { await db.insert('audit_log', { actor, action, target, meta: meta || {} }); } catch { /* never block on logging */ }
 }
+
+// Any signed-in member (not only reviewers): verifies the token with Supabase Auth.
+export async function authUser(env, request) {
+  const m = /^Bearer (.+)$/.exec(request.headers.get('authorization') || ''); if (!m || !env.SUPABASE_URL) return null;
+  try {
+    const r = await fetchT(env.SUPABASE_URL.replace(/\/$/, '') + '/auth/v1/user', { headers: { apikey: env.SUPABASE_ANON_KEY, authorization: 'Bearer ' + m[1] } }, 8000);
+    if (!r.ok) return null; const u = await r.json();
+    return u && u.id && u.email ? { id: u.id, email: String(u.email).toLowerCase() } : null;
+  } catch { return null; }
+}

@@ -1,8 +1,8 @@
 // Dependency-free branded PDF for a diet plan. A4, built-in Helvetica (English and Latin characters only), vector logo.
 const PW = 595, PH = 842, M = 40, CW = PW - 2 * M, BOTTOM = 782;
 const C = {
-  em: [0.055, 0.231, 0.18], em2: [0.1, 0.33, 0.255], gold: [0.784, 0.635, 0.29], iv: [0.98, 0.96, 0.914], cream: [0.945, 0.91, 0.835],
-  coral: [0.878, 0.333, 0.227], ink: [0.11, 0.14, 0.12], mute: [0.38, 0.43, 0.4], white: [1, 1, 1], mint: [0.87, 0.94, 0.9], line: [0.85, 0.8, 0.7],
+  em: [0.545, 0.102, 0.251], em2: [0.294, 0.478, 0.106], gold: [0.784, 0.635, 0.29], iv: [0.992, 0.965, 0.922], cream: [0.969, 0.918, 0.827],
+  coral: [0.878, 0.333, 0.227], ink: [0.11, 0.14, 0.12], mute: [0.38, 0.43, 0.4], white: [1, 1, 1], mint: [0.929, 0.945, 0.82], line: [0.85, 0.8, 0.7],
 };
 const col = c => c.map(v => v.toFixed(3)).join(' ');
 const asc = s => String(s ?? '').replace(/₹/g, 'Rs ').replace(/[^\x20-\x7E]/g, '');
@@ -45,113 +45,108 @@ function wrap(str, size, width) {
   if (cur) out.push(cur); return out;
 }
 
-function logo(p, x, y, s) {                                   // rounded emerald tile, gold ring, gold heart
-  p.rrect(x, y, s, s, s * 0.22, C.em2, C.gold, 1.2);
-  p.circle(x + s / 2, y + s / 2, s * 0.3, null, C.gold, s * 0.1);
-  p.heart(x + s * 0.28, y + s * 0.27, s * 0.0069 * 0.72 * 64 / 64 * 1.0, C.gold);
-}
+const SLOT_TIME = { breakfast: '7:30 AM', lunch: '1:00 PM', 'evening snack': '4:30 PM', snack: '4:30 PM', dinner: '7:30 PM' };
+const CATS = [['Dairy', /milk|curd|buttermilk|paneer|yogh?urt|ghee|cheese|lassi/i], ['Fruits', /apple|banana|guava|papaya|orange|pomegranate|melon|mango|fruit|grape|pear|berry|lemon/i],
+  ['Proteins', /dal|chana|rajma|egg|chicken|fish|soy|sprout|moong|lentil|tofu|mutton|prawn|peanut|nut|seed|almond|walnut|bean/i],
+  ['Grains & millets', /rice|chapati|roti|dosa|idli|oats|ragi|millet|poha|upma|bread|atta|wheat|jowar|bajra|quinoa|semolina|rava|pongal|paratha/i],
+  ['Vegetables', /spinach|carrot|brinjal|gourd|cabbage|cauli|broccoli|tomato|onion|capsicum|okra|beet|pumpkin|cucumber|veg|kurma|sambar|palak|methi|drumstick|peas|radish|potato|greens|salad|raita/i]];
+const catOf = n => (CATS.find(c => c[1].test(n)) || ['Others'])[0];
+const qtyTxt = g => g >= 1000 ? (g / 1000).toFixed(1).replace('.0', '') + ' kg' : Math.ceil(g / 10) * 10 + ' g';
 
-export function planPdf({ name, planName, days, targets: t, tips, reviewed, reviewerNotes, orderRef }) {
+export function planPdf({ name, planName, days, targets: t, tips, reviewed, reviewerNotes, orderRef, goal }) {
   const pages = []; let p, y;
   const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-  const first = () => {
-    p = new Page(); pages.push(p);
-    p.rect(0, 0, PW, 168, C.em);
-    p.clip(0, 0, PW, 168);
-    p.circle(PW - 40, 20, 96, null, C.gold, 14); p.circle(PW - 40, 20, 62, null, [0.2, 0.42, 0.34], 8);
-    p.circle(PW - 175, 160, 34, C.coral); p.circle(6, 182, 30, C.gold);
-    p.unclip();
-    logo(p, M, 34, 58);
-    p.text(M + 72, 62, 'Love biteee', 30, true, C.gold);
-    p.text(M + 73, 82, 'INDIAN DIET & NUTRITION PLANS', 8.5, true, C.iv);
-    p.text(M, 128, 'Your personal diet plan', 22, true, C.iv);
-    p.text(M, 148, `Prepared for ${name}  |  ${planName} plan, ${days.length} day${days.length > 1 ? 's' : ''}  |  ${date}`, 10, false, [0.8, 0.88, 0.83]);
-    y = 192;
-  };
-  const next = () => {
-    p = new Page(); pages.push(p);
-    p.rect(0, 0, PW, 44, C.em);
-    logo(p, M, 9, 26); p.text(M + 34, 28, 'Love biteee', 14, true, C.gold);
-    p.text(PW - M, 28, `${name}  |  ${planName} plan`, 9.5, false, C.iv, true);
-    y = 66;
-  };
-  const ensure = h => { if (y + h > BOTTOM) next(); };
+  const who = asc(name).slice(0, 30) || 'You';
+  const bg = () => { p = new Page(); pages.push(p); p.rect(0, 0, PW, PH, C.iv); };
+  const brand = (x, yy, big) => { p.heart(x, yy, big ? 0.62 : 0.3, C.em); p.text(x + (big ? 46 : 22), yy + (big ? 32 : 17), 'Love ', big ? 28 : 14, true, C.em2); p.text(x + (big ? 46 : 22) + tw('Love', big ? 28 : 14, true) + 5, yy + (big ? 32 : 17), 'biteee', big ? 28 : 14, true, C.em); };
+  const inner = title => { bg(); brand(M, 26, false); p.text(PW - M, 42, `${who}  |  ${planName} plan`, 9.5, false, C.mute, true); p.line(M, 56, PW - M, 56, C.line, 0.8); if (title) p.text(M, 96, title, 24, true, C.em); y = title ? 120 : 76; };
+  const ensure = h => { if (y + h > BOTTOM) { inner(''); } };
 
-  first();
-  // targets panel
-  p.text(M, y, 'YOUR DAILY TARGETS', 9, true, C.coral); y += 10;
-  const boxes = [['Calories', n0(t.kcal), 'kcal'], ['Protein', n0(t.protein), 'grams'], ['Carbs', n0(t.carbs), 'grams'], ['Fat', n0(t.fat), 'grams']];
+  // ---- cover
+  bg();
+  p.circle(PW - 40, 60, 130, [0.929, 0.945, 0.82]); p.circle(PW - 110, 150, 46, [0.949, 0.929, 0.82]);
+  p.circle(70, PH + 60, 250, C.em); p.circle(PW - 20, PH - 20, 90, C.em2);
+  brand(M, 40, true);
+  p.text(M, 250, 'Your', 44, false, C.ink); p.text(M, 312, 'Personalised', 50, true, C.ink); p.text(M, 384, 'Diet Plan', 66, true, C.em);
+  p.line(M, 404, M + 280, 396, C.em2, 2.5);
+  p.circle(M + 18, 462, 18, C.cream); p.text(M + 50, 457, 'Prepared for:', 10.5, true, C.em2); p.text(M + 50, 480, who, 20, true, C.em);
+  let cy = 500;
+  if (goal) { p.line(M, 506, M + 280, 506, C.line, 0.7); p.circle(M + 18, 546, 18, C.cream); p.text(M + 50, 541, 'Goal:', 10.5, true, C.em2); p.text(M + 50, 564, asc(goal).slice(0, 36), 17, true, C.em); cy = 590; }
+  p.rrect(M, cy + 14, 168, 36, 18, C.em2); { const pt = `${days.length}-day plan`; p.text(M + 84 - tw(pt, 14, true) / 2, cy + 37, pt, 14, true, C.white); } 
+  p.text(M + 184, cy + 36, `${planName} plan  |  ${date}`, 9.5, false, C.mute);
+  p.text(M + 4, PH - 40, 'Eat well, feel good.', 14, true, C.iv);
+
+  // ---- plan at a glance
+  inner('Your plan at a glance');
+  p.text(M, y, 'DAILY NUTRITION TARGET (APPROX.)', 9, true, C.em2); y += 12;
+  const boxes = [['Calories', n0(t.kcal), 'kcal'], ['Protein', n0(t.protein), 'g'], ['Carbs', n0(t.carbs), 'g'], ['Fat', n0(t.fat), 'g']];
   const bw = (CW - 3 * 10) / 4;
-  boxes.forEach((b, i) => {
-    const x = M + i * (bw + 10);
-    p.rrect(x, y, bw, 62, 8, C.cream);
-    p.rect(x, y + 14, 3, 34, i === 0 ? C.coral : C.gold);
-    p.text(x + 14, y + 20, b[0].toUpperCase(), 7.5, true, C.mute);
-    p.text(x + 14, y + 44, b[1], 22, true, C.em);
-    p.text(x + 14 + tw(b[1], 22, true) * 0.93 + 4, y + 44, b[2], 8.5, false, C.mute);
-  });
-  y += 78;
+  boxes.forEach((b, i) => { const x = M + i * (bw + 10); p.rrect(x, y, bw, 66, 10, C.white, C.line, 0.8); p.text(x + 14, y + 22, b[0].toUpperCase(), 7.5, true, C.mute); p.text(x + 14, y + 49, b[1], 22, true, C.em); p.text(x + 18 + tw(b[1], 22, true) * 0.93, y + 49, b[2], 8.5, false, C.mute); });
+  y += 86;
+  const kc = [t.protein * 4, t.carbs * 4, t.fat * 9], ks = kc[0] + kc[1] + kc[2] || 1, segC = [C.em, C.em2, C.gold], segN = ['Protein', 'Carbs', 'Fat'];
+  let bx = M; kc.forEach((k, i) => { const w = CW * k / ks; p.rect(bx, y, w, 14, segC[i]); bx += w; });
+  y += 30; kc.forEach((k, i) => { const x = M + i * 150; p.circle(x + 5, y - 3, 4, segC[i]); p.text(x + 14, y, `${segN[i]} ${Math.round(100 * k / ks)}%`, 9.5, false, C.ink); });
+  y += 36;
   if (reviewed) {
     const note = reviewerNotes ? wrap('Note from your dietitian: ' + reviewerNotes, 9.5, CW - 28) : [];
-    const h = 30 + note.length * 12;
-    p.rrect(M, y, CW, h, 8, C.mint);
-    p.text(M + 14, y + 19, 'Reviewed by a dietitian before sending', 10.5, true, C.em);
-    note.forEach((l, i) => p.text(M + 14, y + 33 + i * 12, l, 9.5, false, C.ink));
-    y += h + 16;
+    const h = 32 + note.length * 12; p.rrect(M, y, CW, h, 10, C.mint);
+    p.text(M + 14, y + 20, 'Reviewed by a dietitian before sending', 10.5, true, C.em2); note.forEach((l, i) => p.text(M + 14, y + 35 + i * 12, l, 9.5, false, C.ink)); y += h + 18;
   }
-  // days
-  days.forEach((d, di) => {
-    ensure(70); p.rrect(M, y, CW, 26, 6, C.em);
-    p.text(M + 14, y + 17.5, `Day ${di + 1}`, 12, true, C.gold);
-    p.text(PW - M - 12, y + 17.5, `${n0(d.totals.kcal)} kcal   |   ${Math.round(d.totals.p)} g protein   |   about Rs ${n0(d.totals.cost)} food cost`, 8.5, false, C.iv, true);
-    y += 32;
-    d.meals.forEach((m, mi) => {
-      const items = m.items || [];
-      const title = asc(m.name).trim() || items.map(i => i.name.replace(/ \(.*\)/, '')).join(', ');
-      const h = 22 + items.length * 13 + 8;
-      ensure(h);
-      if (mi % 2 === 0) p.rect(M, y - 4, CW, h, [0.985, 0.972, 0.94]);
-      p.text(M + 10, y + 10, (m.label || '').toUpperCase(), 8, true, C.coral);
-      p.text(M + 110, y + 11, title, 10.5, true, C.ink);
-      const kc = items.reduce((s, i) => s + (i.kcal || 0), 0);
-      p.text(PW - M - 10, y + 11, `${n0(kc)} kcal`, 9.5, true, C.em, true);
-      items.forEach((it, k) => {
-        const yy = y + 26 + k * 13;
-        const q = (it.pieces ? `${it.pieces} ${it.pieceName}, ` : '') + `${n0(it.grams)} g`;
-        p.circle(M + 114, yy - 3, 1.6, C.gold);
-        p.text(M + 122, yy, it.name.replace(/ \(.*\)/, ''), 9.5, false, C.ink);
-        p.text(PW - M - 10, yy, `${q}   |   ${n0(it.kcal)} kcal`, 9, false, C.mute, true);
-      });
-      y += h;
-    });
-    y += 14;
-  });
-  // tips
-  if (tips && tips.length) {
-    const lines = tips.map(tp => wrap(tp, 10, CW - 52));
-    const h = 36 + lines.reduce((s, l) => s + l.length * 13 + 6, 0);
-    ensure(h); p.rrect(M, y, CW, h, 8, C.cream);
-    p.text(M + 16, y + 22, 'TIPS FOR YOUR WEEK', 9, true, C.coral);
-    let yy = y + 42;
-    lines.forEach(l => { p.circle(M + 20, yy - 3, 2.2, C.gold); l.forEach((ln, i) => p.text(M + 32, yy + i * 13, ln, 10, false, C.ink)); yy += l.length * 13 + 6; });
-    y += h + 14;
-  }
-  // how to use + disclaimer
-  const how = ['Weigh cooked food on a kitchen scale for the first week, then judge portions by eye.', 'Swap a food you dislike for one from the same group and keep the portion close.', 'Drink water through the day and keep sleep regular. Both change how hungry you feel.'];
-  const hl = how.map(s => wrap(s, 9.5, CW - 40));
-  const h2 = 30 + hl.reduce((s, l) => s + l.length * 12.5 + 4, 0);
-  ensure(h2 + 70); p.text(M, y + 4, 'HOW TO USE THIS PLAN', 9, true, C.coral); y += 16;
-  hl.forEach(l => { p.circle(M + 4, y - 3, 2, C.gold); l.forEach((ln, i) => p.text(M + 14, y + i * 12.5, ln, 9.5, false, C.ink)); y += l.length * 12.5 + 4; });
-  y += 10;
-  const disc = wrap('General nutrition guidance, not medical advice. It does not replace your doctor or dietitian. If you have a medical condition, are pregnant or breastfeeding, or take medicines, follow your doctor first. Food values are estimates and your results will vary.', 8.5, CW - 28);
-  ensure(disc.length * 11 + 24); p.rrect(M, y, CW, disc.length * 11 + 20, 6, null, C.line, 0.8);
-  disc.forEach((l, i) => p.text(M + 14, y + 15 + i * 11, l, 8.5, false, C.mute));
+  p.text(M, y, 'MEAL TIMINGS', 9, true, C.em2); y += 10;
+  const slots = (days[0]?.meals || []).map(m => [m.label, SLOT_TIME[String(m.label).toLowerCase()] || '']);
+  const sw = (CW - (slots.length - 1) * 8) / Math.max(1, slots.length);
+  slots.forEach((s, i) => { const x = M + i * (sw + 8); p.rrect(x, y, sw, 44, 10, C.cream); p.text(x + 10, y + 18, asc(s[0]).slice(0, 16), 9.5, true, C.em); p.text(x + 10, y + 35, s[1], 9, false, C.mute); });
+  y += 70;
+  p.text(M, y, 'PORTION SIZE GUIDE', 9, true, C.em2); y += 10;
+  p.rrect(M, y, CW, 84, 10, C.white, C.line, 0.8);
+  [['1 cup of cooked food', 'about 150 to 200 ml'], ['1 katori', 'about 100 to 120 g'], ['1 tablespoon', '15 ml'], ['1 teaspoon', '5 ml']].forEach((r, i) => { p.circle(M + 18, y + 18 + i * 18, 2.5, C.gold); p.text(M + 28, y + 21 + i * 18, r[0], 10, true, C.ink); p.text(M + 190, y + 21 + i * 18, r[1], 10, false, C.mute); });
+  y += 100;
 
-  // footers with page numbers
+  // ---- one page per day: meal cards, two across
+  days.forEach((d, di) => {
+    inner(''); p.rrect(M, y - 4, 96, 34, 17, C.em2); p.text(M + 48 - tw(`Day ${di + 1}`, 15, true) / 2, y + 18, `Day ${di + 1}`, 15, true, C.white);
+    p.text(PW - M, y + 12, `Total about ${n0(d.totals.kcal)} kcal`, 11, true, C.em, true);
+    p.text(PW - M, y + 27, `Protein ${Math.round(d.totals.p)} g  |  food cost about Rs ${n0(d.totals.cost)}`, 8.5, false, C.mute, true);
+    y += 50;
+    const cw = (CW - 14) / 2; let row = [];
+    const flush = () => { if (!row.length) return; const h = Math.max(...row.map(r => 88 + r.items.length * 15)); if (y + h > BOTTOM) inner(''); row.forEach((m, ci) => {
+      const x = M + ci * (cw + 14), items = m.items || [], title = asc(m.name).trim() || items.map(i => i.name.replace(/ \(.*\)/, '')).join(', ');
+      p.rrect(x, y, cw, h, 14, C.white, C.line, 0.8); p.rrect(x + 12, y + 12, 74, 18, 9, C.mint);
+      p.text(x + 18, y + 25, SLOT_TIME[String(m.label).toLowerCase()] || '', 8.5, true, C.em2);
+      p.text(x + 14, y + 48, asc(m.label), 13, true, C.em);
+      const tl = wrap(title, 9, cw - 28)[0] || ''; p.text(x + 14, y + 61, tl, 9, false, C.mute);
+      items.forEach((it, k) => { const yy = y + 80 + k * 15, q = (it.pieces ? `${it.pieces} ${it.pieceName}, ` : '') + `${n0(it.grams)} g`; p.circle(x + 18, yy - 3, 1.7, C.gold); p.text(x + 25, yy, asc(it.name.replace(/ \(.*\)/, '')).slice(0, 26), 9, false, C.ink); p.text(x + cw - 14, yy, q, 8.5, false, C.mute, true); });
+      const mk = items.reduce((s, i) => s + (i.kcal || 0), 0); p.text(x + cw - 14, y + 25, `~ ${n0(mk)} kcal`, 9.5, true, C.em, true);
+    }); y += h + 14; row = []; };
+    d.meals.forEach(m => { row.push(m); if (row.length === 2) flush(); }); flush();
+  });
+
+  // ---- grocery list
+  inner('Grocery list');
+  const acc = {}; days.forEach(d => d.meals.forEach(m => (m.items || []).forEach(i => { const n = asc(i.name.replace(/ \(.*\)/, '')); acc[n] = (acc[n] || 0) + (i.grams || 0); })));
+  const groups = {}; Object.keys(acc).forEach(n => (groups[catOf(n)] = groups[catOf(n)] || []).push(n));
+  p.text(M, y, `Key items for ${days.length} day${days.length > 1 ? 's' : ''}`, 10, false, C.mute); y += 16;
+  const colW = (CW - 2 * 14) / 3, colY = [y, y, y];
+  Object.keys(groups).forEach(g => { let c = colY.indexOf(Math.min(...colY)), x = M + c * (colW + 14), yy = colY[c];
+    p.rrect(x, yy, colW, 22, 11, C.em2); p.text(x + 12, yy + 15, g, 10, true, C.white); yy += 38;
+    groups[g].sort().slice(0, 18).forEach(n => { if (yy < BOTTOM) { p.circle(x + 6, yy - 3, 1.8, C.gold); p.text(x + 14, yy, n.slice(0, 22), 9.5, false, C.ink); p.text(x + colW, yy, qtyTxt(acc[n]), 9, false, C.mute, true); yy += 15; } });
+    colY[c] = yy + 12; });
+  y = Math.max(...colY);
+
+  // ---- tips, how to use, safety
+  inner('Tips for better results');
+  const all = (tips && tips.length ? tips : []).concat(['Weigh cooked food on a kitchen scale for the first week, then judge portions by eye.', 'Swap a food you dislike for one from the same group and keep the portion close.', 'Drink water through the day and keep sleep regular. Both change how hungry you feel.']);
+  all.forEach(tp => { const l = wrap(tp, 10.5, CW - 50); ensure(l.length * 14 + 12); p.circle(M + 8, y - 3, 7, C.mint); p.text(M + 5, y + 0.5, '+', 10, true, C.em2); l.forEach((ln, i) => p.text(M + 24, y + i * 14, ln, 10.5, false, C.ink)); y += l.length * 14 + 12; });
+  y += 10;
+  const disc = wrap('This plan is general nutrition guidance for education and wellness, not medical advice. It does not replace your doctor or dietitian. If you have a medical condition such as diabetes, thyroid or PCOS, are pregnant or breastfeeding, or take medicines, please follow your doctor first. Food values are estimates and results vary.', 9, CW - 150);
+  const dh = Math.max(56, disc.length * 12 + 24); ensure(dh + 10); p.rrect(M, y, CW, dh, 12, C.cream, C.em2, 0.8);
+  p.text(M + 16, y + dh / 2 + 4, 'Safety note', 13, true, C.em); disc.forEach((l, i) => p.text(M + 130, y + 20 + i * 12, l, 9, false, C.ink));
+
   pages.forEach((pg, i) => {
+    if (i === 0) return;
     pg.line(M, 806, PW - M, 806, C.gold, 0.8);
-    pg.text(M, 821, 'Love biteee  |  Indian diet & nutrition plans', 8, true, C.em);
-    pg.text(PW / 2 + 40, 821, orderRef ? `Plan ref ${orderRef}` : '', 8, false, C.mute, true);
+    pg.text(M, 821, 'Love biteee  |  Personalised Indian nutrition', 8, true, C.em);
+    pg.text(PW / 2 + 70, 821, orderRef ? `Plan ref ${orderRef}` : '', 8, false, C.mute, true);
     pg.text(PW - M, 821, `Page ${i + 1} of ${pages.length}`, 8, false, C.mute, true);
   });
   return assemble(pages);

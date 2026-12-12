@@ -19,7 +19,7 @@ export async function onRequestPost({ request, env }) {
   }));
   const t = b.targets || {};
   const pdf = planPdf({
-    name: clean(b.name, 60) || 'You', planName: clean(b.planName, 20) || 'Your', days,
+    name: clean(b.name, 60) || 'You', goal: clean(b.goal, 40), planName: clean(b.planName, 20) || 'Your', days,
     targets: { kcal: num(t.kcal), protein: num(t.protein), carbs: num(t.carbs), fat: num(t.fat) },
     tips: (Array.isArray(b.tips) ? b.tips : []).slice(0, 5).map(x => clean(x, 220)), reviewed: false,
   });

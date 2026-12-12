@@ -12,6 +12,7 @@ const HEALTH = ['Diabetes', 'Thyroid condition', 'PCOS or PCOD', 'Heart or blood
 const GOAL_TXT = { loss: 'lose weight gently', maintain: 'eat well and keep weight', gain: 'gain weight healthily', muscle: 'build muscle' };
 
 // Never trust the browser: every field is re-checked here.
+const LIFE = { work: ['fulltime', 'parttime', 'shift', 'student', 'flexible'], sleep: ['lt6', '6to7', '7to8', 'gt8'], cook: ['enjoy', 'some', 'limited', 'none'] };
 export function validateProfile(b) {
   if (!b || typeof b !== 'object') return { error: 'bad_input' };
   const n = v => Number(v);
@@ -20,6 +21,7 @@ export function validateProfile(b) {
     age: n(b.age), sex: b.sex, height: n(b.height), weight: n(b.weight), goal: b.goal, activity: b.activity, budget: n(b.budget || 0), diet: b.diet,
     allergies: (Array.isArray(b.allergies) ? b.allergies : []).filter(a => ALLERGIES.includes(a)),
     health: (Array.isArray(b.health) ? b.health : []).filter(h => HEALTH.includes(h)),
+    life: Object.fromEntries(Object.keys(LIFE).map(k => [k, LIFE[k].includes(b.life && b.life[k]) ? b.life[k] : ''])),
     picks: (Array.isArray(b.picks) ? b.picks : []).map(Number).filter(i => Number.isInteger(i) && LB.byId[i]).slice(0, 80),
   };
   if (p.name.length < 2) return { error: 'name' };
@@ -33,7 +35,7 @@ export function validateProfile(b) {
   return { p };
 }
 
-export async function createOrder(env, db, p, planKey) {
+export async function createOrder(env, db, p, planKey, userId) {
   const plan = PLANS[planKey]; if (!plan) return { error: 'plan' };
   const a = LB.assess(p);
   if (a.blocked) return { error: 'blocked', reasons: a.reasons };
@@ -41,8 +43,8 @@ export async function createOrder(env, db, p, planKey) {
   const built = LB.build(p, plan.days);
   const cust = await db.insert('customers', { name: p.name, phone: p.phone, email: p.email });
   // Health details are kept apart from contact details so a reviewer only sees what they need.
-  const anon = { age: p.age, sex: p.sex, height: p.height, weight: p.weight, goal: p.goal, activity: p.activity, budget: p.budget, diet: p.diet, allergies: p.allergies, health: p.health };
-  const order = await db.insert('orders', { customer_id: cust.id, plan_key: planKey, amount_inr: plan.price, status: 'draft', tier: a.tier, reasons: a.reasons, profile: anon, plan_json: built });
+  const anon = { age: p.age, sex: p.sex, height: p.height, weight: p.weight, goal: p.goal, activity: p.activity, budget: p.budget, diet: p.diet, allergies: p.allergies, health: p.health, life: p.life };
+  const order = await db.insert('orders', { customer_id: cust.id, user_id: userId || null, plan_key: planKey, amount_inr: plan.price, status: 'draft', tier: a.tier, reasons: a.reasons, profile: anon, plan_json: built });
   return { order, tier: a.tier, built };
 }
 
@@ -72,7 +74,8 @@ export async function finalizeOrder(env, db, orderId, paymentId, lang = 'en') {
 export async function deliver(env, db, o, reviewed, notes) {
   const plan = PLANS[o.plan_key];
   const t = o.plan_json.targets;
-  const pdf = planPdf({ name: o.customers.name, planName: plan.name, days: o.plan_json.days, targets: t, tips: o.tips, reviewerNotes: notes, reviewed, orderRef: String(o.id).slice(0, 8).toUpperCase() });
+  const GN = { loss: 'Healthy weight loss', maintain: 'Healthy living', gain: 'Healthy weight gain', muscle: 'Muscle building' };
+  const pdf = planPdf({ goal: GN[o.profile && o.profile.goal] || '', name: o.customers.name, planName: plan.name, days: o.plan_json.days, targets: t, tips: o.tips, reviewerNotes: notes, reviewed, orderRef: String(o.id).slice(0, 8).toUpperCase() });
   const ok = await sendMail(env, { to: o.customers.email, subject: 'Your Love biteee diet plan', html: planEmail(o.customers.name, reviewed), pdf });
   if (ok) await db.update('orders', 'id=eq.' + o.id, { status: 'sent', sent_at: new Date().toISOString() });
   return ok;

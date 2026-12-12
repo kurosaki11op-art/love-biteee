@@ -27,7 +27,7 @@
   const h = document.querySelector('header.pill'), cta = h && h.querySelector('a.btn'); if (!cta) return;
   if (document.getElementById('wiz') || /\/plans(\.html)?$/.test(location.pathname) || document.querySelector('.thumbbar')) return;
   const own = document.querySelector('.phero a.btn-g');
-  const bar = document.createElement('div'); bar.className = 'thumbbar';
+  const bar = document.createElement('div'); bar.className = 'thumbbar'; bar.setAttribute('role','region'); bar.setAttribute('aria-label','Create my plan');
   const a = document.createElement('a'); a.href = (own || cta).getAttribute('href'); a.textContent = 'Create my plan, see your numbers free';
   bar.append(a); document.body.append(bar); document.body.classList.add('hasthumb');
 })();

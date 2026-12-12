@@ -92,7 +92,7 @@
 
   // ---------- optional media from Google Flow (drop files into /media) ----------
   const probe = url => fetch(url, { method: 'HEAD' }).then(r => r.ok && /video|image/.test(r.headers.get('content-type') || '')).catch(() => false);
-  probe('media/hero-bg.jpg').then(ok => { if (ok) $('.hero2').style.setProperty('--hero-img', 'url(media/hero-bg.jpg)'), $('.hero2').classList.add('hasimg'); });
+  probe('media/hero-bg.webp').then(ok => { if (ok) $('.hero2').style.setProperty('--hero-img', 'url(media/hero-bg.webp)'), $('.hero2').classList.add('hasimg'); });
   // Optional hero video: add media/hero.mp4 and re-enable the probe in git history if wanted.
 })();
 
