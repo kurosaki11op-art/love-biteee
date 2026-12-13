@@ -134,12 +134,17 @@ type ChangeReply = { mode?: string; keyId?: string; razorpayOrderId?: string; am
     // Home: greeting, current plan, a look at day 1, progress
     home.append(sub('Welcome back, ' + name + '.', 'Your plan, your progress, and changes in one place.'));
     if (cur) {
-      var ready = statusOf(cur) === 'Ready', go = h('button', { class: 'btn', type: 'button', onclick: function () { showView('plan'); } }, h('span', {}, ready ? 'View my diet plan →' : 'See plan status →'));
-      home.append(h('div', { class: 'hero' }, h('span', { class: 'badge ' + (statusOf(cur) === 'Ready' ? 'g' : 'a') }, statusOf(cur)), h('h2', {}, ready ? 'Your personalised ' : 'Your plan is ', h('em', {}, ready ? 'diet plan' : 'with our team')), h('p', {}, ready ? 'Ordered ' + fmt(cur.created_at) + (cur.sent_at ? '. Sent ' + fmt(cur.sent_at) + '. Free changes until ' + fmt(cur.free_until) + '.' : '') : dueText(cur)), go));
+      var ready = statusOf(cur) === 'Ready', go = h('button', { class: 'btn gold', type: 'button', onclick: function () { showView('plan'); } }, h('span', {}, ready ? 'View my diet plan →' : 'See plan status →'));
+      var step = ready ? 4 : 2;
+      var stepper = h('ol', { class: 'steps', 'aria-label': 'Plan progress' }, ['Ordered', 'In review', 'Ready'].map(function (t, i) { return h('li', { class: i + 1 < step ? 'done' : i + 1 === step ? 'now' : '' }, h('i', {}, i + 1 < step ? '✓' : String(i + 1)), t); }));
+      home.append(h('div', { class: 'hero photo' }, h('span', { class: 'badge ' + (ready ? 'g' : 'a') }, statusOf(cur)), h('h2', {}, ready ? 'Your personalised diet plan is ready' : 'Your plan is with our team'), h('p', {}, ready ? 'Ordered ' + fmt(cur.created_at) + (cur.sent_at ? '. Sent ' + fmt(cur.sent_at) + '. Free changes until ' + fmt(cur.free_until) + '.' : '') : dueText(cur)), go));
+      home.append(h('div', { class: 'card' }, stepper));
       if (cur.plan_json) {
-        var d1 = cur.plan_json.days[0];
+        var t = cur.plan_json.targets, d1 = cur.plan_json.days[0];
+        var tl = function (n: string, l: string, c: string) { return h('div', { class: 'tile ' + c }, h('b', {}, n), h('small', {}, l)); };
+        home.append(h('div', { class: 'tiles' }, tl(String(t.kcal), 'kcal a day', 'k'), tl(t.protein + ' g', 'protein', 'p'), tl(t.carbs + ' g', 'carbs', 'c'), tl(t.fat + ' g', 'fat', 'f')));
         home.append(h('div', { class: 'grid2' }, h('div', {}, h('h3', { style: 'margin:0 0 10px' }, 'A look at Day 1'), mealCards(d1), h('p', { class: 'daytotal' }, 'Day total: ' + d1.totals.kcal + ' kcal, ' + d1.totals.p + ' g protein')),
-          h('div', { class: 'card' }, h('h3', {}, 'Your daily targets'), h('div', { class: 'stats' }, h('div', { class: 'stat' }, h('b', {}, String(cur.plan_json.targets.kcal)), h('small', {}, 'kcal')), h('div', { class: 'stat' }, h('b', {}, cur.plan_json.targets.protein + ' g'), h('small', {}, 'protein')), h('div', { class: 'stat' }, h('b', {}, cur.plan_json.targets.carbs + ' g'), h('small', {}, 'carbs'))), d.logs.length ? h('p', { class: 'fine', style: 'margin-top:12px' }, 'Latest: ' + fmt(d.logs[0].day) + (d.logs[0].weight_kg != null ? ', ' + d.logs[0].weight_kg + ' kg' : '') + (d.logs[0].followed_pct != null ? ', ' + d.logs[0].followed_pct + '% followed' : '')) : h('p', { class: 'fine', style: 'margin-top:12px' }, 'Add your weight under My account to see progress here.'))));
+          h('div', { class: 'card' }, h('h3', {}, 'Your progress'), d.logs.length ? h('div', {}, h('p', { class: 'big' }, d.logs[0].weight_kg != null ? d.logs[0].weight_kg + ' kg' : (d.logs[0].followed_pct + '% followed')), h('p', { class: 'fine' }, 'Latest entry, ' + fmt(d.logs[0].day) + (d.logs[0].followed_pct != null && d.logs[0].weight_kg != null ? ', ' + d.logs[0].followed_pct + '% followed' : ''))) : h('p', { class: 'fine' }, 'No entries yet. Add your weight under My account to see your progress here.'), h('button', { class: 'btn o', type: 'button', style: 'margin-top:12px', onclick: function () { showView('acct'); } }, h('span', {}, 'Track progress')))));
       }
     }
 

@@ -152,19 +152,21 @@
           } else st.textContent = "Failed: " + (r.j.error || r.status);
         });
       };
-      var prof = o.profile || {}, pf = "Age " + prof.age + ", " + prof.sex + ", " + prof.height + " cm, " + prof.weight + " kg. Goal: " + prof.goal + ". Diet: " + prof.diet + ". Allergies: " + ((prof.allergies || []).join(", ") || "none") + ". Health: " + ((prof.health || []).join(", ") || "none") + ".";
+      var prof = o.profile || {}, chips = h("div", { class: "chips" }, [["Age", prof.age], ["Sex", prof.sex], ["Height", prof.height ? prof.height + " cm" : ""], ["Weight", prof.weight ? prof.weight + " kg" : ""], ["Goal", prof.goal], ["Diet", prof.diet], ["Allergies", (prof.allergies || []).join(", ") || "none"], ["Health", (prof.health || []).join(", ") || "none"]].map(function(p) {
+        return h("span", { class: "chip2" }, h("small", {}, String(p[0])), String(p[1] == null ? "" : p[1]));
+      })), pf = "Age " + prof.age + ", " + prof.sex + ", " + prof.height + " cm, " + prof.weight + " kg. Goal: " + prof.goal + ". Diet: " + prof.diet + ". Allergies: " + ((prof.allergies || []).join(", ") || "none") + ". Health: " + ((prof.health || []).join(", ") || "none") + ".";
       var reasons = o.reasons || [];
       return h(
         "div",
         { class: "it" },
-        h("h3", {}, o.customers && o.customers.name || "Customer"),
+        h("div", { class: "who" }, h("span", { class: "av", "aria-hidden": "true" }, (o.customers && o.customers.name || "C").trim().charAt(0).toUpperCase()), h("div", {}, h("h3", {}, o.customers && o.customers.name || "Customer"), h("span", { class: "meta" }, "Ref " + String(o.id).slice(0, 8).toUpperCase()))),
         h("div", { class: "meta" }, h("span", { class: "tag " + (med ? "med" : "std") }, med ? "Medical condition: doctor + admin" : "Standard: admin"), h("span", { class: "tag " + (due.late ? "late" : "std") }, due.text), isChange ? h("span", { class: "tag med" }, "Change request") : null),
         isChange ? h("p", {}, "Customer says: “" + msg + "”") : null,
         !isChange && reasons.length ? h("p", { class: "meta" }, "Why review: " + reasons.join("; ")) : null,
-        h("div", { class: "pf" }, pf),
+        chips,
         ed.el,
         notes,
-        h("div", { class: "acts" }, h("button", { class: "sv", onclick: function() {
+        h("div", { class: "acts bar" }, h("button", { class: "sv", onclick: function() {
           send("save");
         } }, "Save edits"), h("button", { onclick: function() {
           send("approve");
@@ -255,6 +257,15 @@
       $("#tc span").textContent = "Change requests (" + d.changes.length + ")";
       var box = $("#list");
       box.replaceChildren();
+      var late = d.items.filter(function(o) {
+        return dueInfo(o, sub(o)).late;
+      }).length, medN = d.items.filter(function(o) {
+        return o.tier === "review";
+      }).length;
+      var tile = function(n, l, bad) {
+        return h("div", { class: "tile" + (bad && n ? " bad" : "") }, h("b", {}, String(n)), h("small", {}, l));
+      };
+      box.append(h("div", { class: "tiles" }, tile(d.items.length, "New plans"), tile(medN, "Medical (doctor)"), tile(d.changes.length, "Change requests"), tile(late, "Overdue", true)));
       if (tab === "plans") {
         $("#st").textContent = d.items.length ? "Oldest first." : "Nothing waiting.";
         d.items.forEach(function(o) {

@@ -21,7 +21,7 @@ export default function Page() {
       <link rel="apple-touch-icon" href="/icon-180.png?v=2" />
       <link rel="preload" href="/fonts/zalando-sans-400.woff2" as="font" type="font/woff2" crossOrigin="" />
       <link rel="stylesheet" href="/fonts.css" precedence="default" />
-      <link rel="stylesheet" href="/app.css?v=4" precedence="default" />
+      <link rel="stylesheet" href="/app.css?v=5" precedence="default" />
       <div className="appshell">
         <div id="authpage" className="authpage">
           <div className="authbox">
