@@ -68,7 +68,8 @@ Each is quoted as a fixed price before any work starts.
 - **Supabase (database and customer logins):** the free plan is fine for testing only. It pauses when unused and has no automatic backups. For real customers' health data, use the Pro plan, about $25 a month.
 - **Razorpay:** no monthly fee, but about 2% plus GST is taken from each payment. Live activation needs the client's business documents, PAN and bank account.
 - **Resend (emails):** free up to about 3,000 emails a month and 100 a day. If daily emails go past 100, the paid plan is about $20 a month.
-- **Groq (dish names and tips) and Cloudflare Turnstile (bot check):** free. The plan works without Groq.
+- **OpenAI API, GPT-6 Luna (dish names and tips):** pay per use, no monthly fee. Listed at $0.10 per million input tokens and $0.50 per million output tokens; we estimate under ₹0.25 per plan. The plan works without it.
+- **Cloudflare Turnstile (bot check):** free.
 - **Legal review:** a lawyer's review of the refund, privacy and terms pages and of data protection (DPDP Act) compliance.
 - **Doctor and dietitian fees,** and a dietitian's check of the food values that are still estimates (prepared dishes).
 - **Real photos and real customer reviews.** None are included, and none are shown on the site.
@@ -87,6 +88,7 @@ Each is quoted as a fixed price before any work starts.
 | Cloudflare Workers Paid | about $5 a month |
 | Supabase Pro | about $25 a month |
 | Resend | free at first, about $20 a month if needed |
+| OpenAI API (GPT-6 Luna) | pay per use, under ₹0.25 per plan (estimate) |
 | Razorpay | about 2% plus GST per payment |
 | **Total at launch** | **about ₹2,500 to ₹3,000 a month, plus the domain and Razorpay's cut** |
 
