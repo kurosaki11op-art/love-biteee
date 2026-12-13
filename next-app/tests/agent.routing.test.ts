@@ -12,7 +12,7 @@ function run(p: typeof prof, tamper?: (plan: ReturnType<typeof LB.build>) => voi
   return finalizeOrder({} as never, db as never, 'o1').then(r => ({ r, updates }));
 }
 describe('finalizeOrder routing', () => {
-  it('no flags: sent automatically', async () => { const { r } = await run(prof); expect(r.status).toBe('sent'); });
+  it('no flags: released to the customer automatically (email off in the test, so the reply says paid)', async () => { const { r, updates } = await run(prof); expect(r.status).not.toBe('in_review'); expect(updates.some(u => u.status === 'sent')).toBe(true); });
   it('health condition: waits for the doctor', async () => { const { r } = await run({ ...prof, health: ['Thyroid condition'] }); expect(r.status).toBe('in_review'); });
   it('allergy: waits for the doctor', async () => { const { r } = await run({ ...prof, allergies: ['Soy'] }); expect(r.status).toBe('in_review'); });
   it('risk flag (age over 60): waits for the doctor', async () => { const { r } = await run({ ...prof, age: 66 }); expect(r.status).toBe('in_review'); });
