@@ -56,7 +56,8 @@ Each is quoted as a fixed price before any work starts.
 ## Support terms
 
 - **Year 1: free fixes.** Any fault in the delivered features is fixed free for one year from handover.
-- **New features cost extra.** Anything not listed above is quoted separately as a fixed price before work starts.
+- **Response to grievances and faults:** if the client or a customer raises a grievance or reports a fault, we respond within 24 to 48 hours.
+- **New features are not part of maintenance.** The free fixes in year 1 and the ₹5,000 yearly maintenance from year 2 cover faults, security updates and keeping the site working. They never cover new features. Any new feature or change in how the site works, in year 1 or any year after, is paid for. It is quoted as a fixed price before work starts.
 - **From year 2: maintenance ₹5,000 per year.** Covers bug fixes, security updates and keeping the site working. New features are still quoted separately.
 - Free fixes do not cover faults caused by changes made by someone else, misuse, or changes to a third-party service (such as Razorpay or Supabase changing how they work). We will tell the client if that happens and quote the fix.
 
