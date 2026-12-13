@@ -30,9 +30,7 @@ describe('engine matches the old engine', () => {
     it(`profile ${i}: targets, assess, allowed and a 7-day build are identical`, () => {
       const pp = p as never;
       expect(LB.targets(pp)).toEqual(OLD.targets(p));
-      // Deliberate change from the old site: an allergy alone no longer sends a plan to a doctor (the foods are already filtered out).
-      const oa = OLD.assess(p); if (!oa.blocked && oa.reasons.length && oa.reasons.every((x: string) => x.startsWith('Allergy: '))) oa.tier = 'auto';
-      expect(LB.assess(pp)).toEqual(oa);
+      expect(LB.assess(pp)).toEqual(OLD.assess(p));
       expect(LB.allowed(pp).map(f => f.id)).toEqual(OLD.allowed(p).map((f: { id: number }) => f.id));
       if (!OLD.assess(p).blocked) expect(JSON.stringify(LB.build(pp, 7))).toBe(JSON.stringify(OLD.build(p, 7)));
     });

@@ -77,9 +77,7 @@ function assess(p: Profile) {
   if (p.goal === 'loss' && t.bmi < 22) reasons.push('Weight loss goal at a lower BMI');
   (p.health || []).forEach(h => reasons.push(h));
   (p.allergies || []).forEach(a => reasons.push('Allergy: ' + a));
-  // Allergies alone do not need a doctor: allowed() already removes those foods. Health conditions and clinical risk flags do.
-  const clinical = reasons.some(r => !r.startsWith('Allergy: '));
-  return { blocked: false, tier: clinical ? 'review' : 'auto', reasons };
+  return { blocked: false, tier: reasons.length ? 'review' : 'auto', reasons };
 }
 
 // ---------- food filters ----------

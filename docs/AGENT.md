@@ -9,8 +9,8 @@
 | Review of a medical-condition plan | **Doctor** (`/review`) | Admin is emailed and can follow it |
 
 ## Who gets what
-- **No medical condition** (allergies alone are fine, the foods are removed in code): plan is built, named by the AI, checked by `guard.ts`, then emailed and shown in the account within minutes. No human in the loop.
-- **Health condition, age over 60, BMI under 18.5 or over 35, or weight loss at a low BMI**: goes to the doctor queue. Doctor edits and approves. Admin gets an email and can see it and reject it, but cannot send it.
+- **Nothing flagged** (no health condition, no allergy, no risk flag): plan is built, named by the AI, checked by `guard.ts`, then emailed and shown in the account within minutes. No human in the loop.
+- **Any health condition, any allergy, or a risk flag (age over 60, BMI under 18.5 or over 35, weight loss at a low BMI)**: goes to the doctor queue. Doctor edits and approves. Admin gets an email and can see it and reject it, but cannot send it.
 - **Automatic plan fails a safety check** (a food the person is allergic to, a health claim in a name or tip, calories 15% off target or under the floor, not 7 days, tips not 3): held in the admin queue, admin emailed with the reasons.
 - Eating-disorder history and under-18s are refused outright (unchanged).
 

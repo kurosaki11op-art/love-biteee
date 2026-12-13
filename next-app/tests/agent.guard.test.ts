@@ -29,12 +29,10 @@ describe('auto plan guard', () => {
   });
 });
 describe('who needs a doctor', () => {
-  it('allergy alone is automatic, a health condition is a doctor', () => {
-    expect(LB.assess({ ...(base as object), allergies: ['Soy'] } as never).tier).toBe('auto');
-    expect(LB.assess({ ...(base as object), health: ['Diabetes'] } as never).tier).toBe('review');
+  it('any allergy, health condition or risk flag goes to a doctor; otherwise automatic', () => {
     expect(LB.assess(base as never).tier).toBe('auto');
-  });
-  it('clinical risk flags still go to a doctor', () => {
+    expect(LB.assess({ ...(base as object), allergies: ['Soy'] } as never).tier).toBe('review');
+    expect(LB.assess({ ...(base as object), health: ['Diabetes'] } as never).tier).toBe('review');
     expect(LB.assess({ ...(base as object), age: 65 } as never).tier).toBe('review');
     expect(LB.assess({ ...(base as object), weight: 40 } as never).tier).toBe('review');
   });

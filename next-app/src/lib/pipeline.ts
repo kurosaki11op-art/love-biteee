@@ -101,7 +101,7 @@ export async function finalizeOrder(env: Env, db: Db, orderId: string, paymentId
   const ai = await aiNames(env, { days: names, goal: GOAL_TXT[prof.goal], diet: prof.diet, lang });
   let tips: string[] = [];
   if (ai) { ai.days.forEach((ds, di) => ds.forEach((n, mi) => { built.days[di].meals[mi].name = n; })); tips = ai.tips; }
-  // Medical-condition plans (tier 'review') always go to a doctor, and the admin is told. Every other plan is sent by the system straight away,
+  // Plans with a health condition, allergy or risk flag (tier 'review') always go to a doctor, and the admin is told. Every other plan is sent by the system straight away,
   // but only if it passes the safety checks in agent/guard.ts. A plan that fails a check goes to the admin queue instead of the customer.
   const medical = o.tier === 'review';
   const guard = medical ? { ok: true, problems: [] as string[] } : checkAutoPlan(built, prof, tips);

@@ -61,8 +61,7 @@
     if (p.goal === "loss" && t.bmi < 22) reasons.push("Weight loss goal at a lower BMI");
     (p.health || []).forEach((h) => reasons.push(h));
     (p.allergies || []).forEach((a) => reasons.push("Allergy: " + a));
-    const clinical = reasons.some((r) => !r.startsWith("Allergy: "));
-    return { blocked: false, tier: clinical ? "review" : "auto", reasons };
+    return { blocked: false, tier: reasons.length ? "review" : "auto", reasons };
   }
   function allowed(p) {
     const al = new Set(p.allergies || []);
