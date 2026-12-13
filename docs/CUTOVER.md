@@ -16,3 +16,11 @@ Do not run any step without the owner's yes.
 - **Check the AI key.** Run `npm run agent:eval` in `next-app` with a working key (Groq now, or OpenAI GPT-6 Luna after the switch). All 8 cases must pass.
 - **Who is automatic:** only plans with no health condition, no allergy and no risk flag are sent without a person, after the safety checks in `src/lib/agent/guard.ts`. See `docs/AGENT.md`.
 - Tamil text for the changed review wording is not updated. Keep the language switch hidden until it is.
+
+## Staging (set up 13 Dec 2026)
+- URL: https://love-biteee-next.workspace-mockup-sandbox.workers.dev (Worker `love-biteee-next`, separate from the live Pages site `love-biteee`). Uses the dev Supabase project and Razorpay TEST keys.
+- Redeploy: `cd next-app && npm run build:client && npx opennextjs-cloudflare build && npx wrangler deploy`.
+- Secrets were set from `.dev.vars` with `SITE_URL` pointed at staging. Change one with `npx wrangler secret put NAME`.
+- Bundle: 5.7 MB upload, 1.14 MB gzipped (dry run).
+- To test payments: in the Razorpay TEST dashboard add the webhook `https://love-biteee-next.workspace-mockup-sandbox.workers.dev/api/razorpay-webhook`, using the same secret as `RAZORPAY_WEBHOOK_SECRET`.
+- Still to set: `DOCTOR_EMAIL`, `TURNSTILE_SECRET` (empty now). In Supabase Auth add the staging URL to the redirect list.
