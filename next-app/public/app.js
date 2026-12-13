@@ -475,7 +475,21 @@
     const clearPending = () => {
       try {
         localStorage.removeItem("lb-pending");
+        sessionStorage.removeItem("lb-idem");
       } catch (e) {
+      }
+    };
+    const idemKey = () => {
+      try {
+        let k = sessionStorage.getItem("lb-idem");
+        if (!k) {
+          k = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(36).slice(2)) + "";
+          if (k.length < 16) k = k.padEnd(16, "0");
+          sessionStorage.setItem("lb-idem", k);
+        }
+        return k;
+      } catch (e) {
+        return "";
       }
     };
     function startPay(tok) {
@@ -503,7 +517,7 @@
         e.textContent = code && msgs[code] || "Something went wrong. Nothing was charged. Please try again.";
       };
       const p = state.profile;
-      fetch("/api/order", { method: "POST", headers: { "content-type": "application/json", ...tok ? { authorization: "Bearer " + tok } : {} }, body: JSON.stringify({ profile: p, plan: state.planKey, consent: true, lang: state.lang, turnstile: state.ts }) }).then((r) => r.json().then((j) => ({ ok: r.ok, j }))).then(({ ok, j }) => {
+      fetch("/api/order", { method: "POST", headers: { "content-type": "application/json", ...tok ? { authorization: "Bearer " + tok } : {} }, body: JSON.stringify({ profile: p, plan: state.planKey, consent: true, lang: state.lang, turnstile: state.ts, idem: idemKey() }) }).then((r) => r.json().then((j) => ({ ok: r.ok, j }))).then(({ ok, j }) => {
         if (!ok) return tk.stop(false).then(() => fail(j.error));
         state.server = j.mode;
         state.orderId = j.orderId || "";

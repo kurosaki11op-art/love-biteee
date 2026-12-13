@@ -19,6 +19,16 @@ async function post(request: Request, env: Env): Promise<Response> {
   if (!(await allow(env, 'order:' + ip, 6, 600))) return json({ error: 'slow_down' }, 429);
   let b: Row; try { b = await request.json(); } catch { return json({ error: 'bad_json' }, 400); }
   if (b.consent !== true) return json({ error: 'consent' }, 400);
+  // Idempotency key: the browser sends one fixed key for one checkout. The same key again means "the same order", so it gets the same payment back.
+  // It is checked before the captcha, because a captcha token works only once and a retry would otherwise fail.
+  const idem = typeof b.idem === 'string' && /^[A-Za-z0-9-]{16,64}$/.test(b.idem) ? b.idem : '';
+  if (idem && env.RAZORPAY_KEY_ID) {
+    try {
+      const [seen] = await db.select('orders', 'user_id=eq.' + encodeURIComponent(user.id) + '&idem_key=eq.' + encodeURIComponent(idem) + '&select=id,status,razorpay_order_id,amount_inr,tier&limit=1');
+      if (seen && seen.status === 'draft' && seen.razorpay_order_id) return json({ mode: 'live', orderId: seen.id, keyId: env.RAZORPAY_KEY_ID, razorpayOrderId: seen.razorpay_order_id, amount: seen.amount_inr * 100, tier: seen.tier, repeat: true });
+      if (seen) return json({ error: 'has_plan' }, 409);
+    } catch { /* the column may not exist yet: the other checks still apply */ }
+  }
   if (!(await turnstileOk(env, b.turnstile, ip))) return json({ error: 'captcha' }, 400);
   const v = validateProfile({ ...(b.profile || {}), email: user.email }); if (v.error) return json({ error: v.error }, 400);
   const planKey = String(b.plan || '');
@@ -42,6 +52,7 @@ async function post(request: Request, env: Env): Promise<Response> {
       if (!r.ok) return json({ error: 'payment_unavailable' }, 502);
       const ro = await r.json();
       await db.update('orders', 'id=eq.' + order.id, { razorpay_order_id: ro.id });
+      if (idem) { try { await db.update('orders', 'id=eq.' + order.id, { idem_key: idem }); } catch { /* column not added yet */ } }
       return json({ mode: 'live', orderId: order.id, keyId: env.RAZORPAY_KEY_ID, razorpayOrderId: ro.id, amount: made.price * 100, tier: made.tier });
     } catch { return json({ error: 'payment_unavailable' }, 502); }
   }

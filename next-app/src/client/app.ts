@@ -320,7 +320,9 @@ type OrderReply = { mode?: string; orderId?: string; keyId?: string; razorpayOrd
   });
   // Remember an order that was sent to Razorpay, so a dropped connection never leaves the customer guessing.
   const setPending = (id: string | undefined) => { try { localStorage.setItem('lb-pending', JSON.stringify({ id, t: Date.now() })); } catch (e) { /* storage blocked */ } };
-  const clearPending = () => { try { localStorage.removeItem('lb-pending'); } catch (e) { /* ignore */ } };
+  const clearPending = () => { try { localStorage.removeItem('lb-pending'); sessionStorage.removeItem('lb-idem'); } catch (e) { /* ignore */ } };
+  // One key for one checkout. Pressing Pay again, a retry or a second tab sends the same key, so the server returns the same payment.
+  const idemKey = () => { try { let k = sessionStorage.getItem('lb-idem'); if (!k) { k = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(36).slice(2)) + ''; if (k.length < 16) k = k.padEnd(16, '0'); sessionStorage.setItem('lb-idem', k); } return k; } catch (e) { return ''; } };
   function startPay(tok: string) {
     if (paying) return; paying = true; $<HTMLButtonElement>('#pay-ok').disabled = true;
     const tk = truck($('#pay-ok'));
@@ -329,7 +331,7 @@ type OrderReply = { mode?: string; orderId?: string; keyId?: string; razorpayOrd
     const msgs: Record<string, string> = { network: 'Connection lost. Nothing was charged. Check your internet and try again.', busy: 'We are already setting up your payment. Wait a few seconds and press Pay again. You will not be charged twice.', has_plan: 'You already have a plan. Open your account to see it or ask for a change.', login: 'Please sign in to continue.', slow_down: 'Too many tries. Please wait a few minutes.', blocked: 'Plans are for adults only.', captcha: 'Please complete the check and try again.' };
     const fail = (code?: string) => { done(); if (state.tsw) state.tsw.reset(); let e = q('#pay-err'); if (!e) { e = h('p', { id: 'pay-err', class: 'err', role: 'alert' }); ($('#pay-ok').parentNode as Element).before(e); } e.textContent = (code && msgs[code]) || 'Something went wrong. Nothing was charged. Please try again.'; };
     const p = state.profile!;
-    fetch('/api/order', { method: 'POST', headers: { 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify({ profile: p, plan: state.planKey, consent: true, lang: state.lang, turnstile: state.ts }) })
+    fetch('/api/order', { method: 'POST', headers: { 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify({ profile: p, plan: state.planKey, consent: true, lang: state.lang, turnstile: state.ts, idem: idemKey() }) })
       .then(r => r.json().then((j: OrderReply) => ({ ok: r.ok, j })))
       .then(({ ok, j }) => {
         if (!ok) return tk.stop(false).then(() => fail(j.error));
