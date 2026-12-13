@@ -8,3 +8,11 @@ Do not run any step without the owner's yes.
 4. Deploy to a preview Worker first; repeat the old-vs-new checks against the preview URL (`scripts` in the scratchpad were ad hoc; port them into `tests/` first).
 5. Point the domain at the Worker. Keep the Pages project for rollback until a week of clean error logs.
 6. After go-live: Razorpay webhook URL, Supabase redirect URLs, sitemap submission.
+
+
+## Added before go-live
+- **Cloudflare Workers Paid plan (about $5 a month) is needed.** The bundle is about 5 MB gzipped (free limit 3 MB) and the free CPU limit is too small. It is for size and speed, not security.
+- **Set `DOCTOR_EMAIL`** (new secret) next to `DIETITIAN_EMAIL`. Medical-condition, allergy and risk plans email the doctor; the admin gets a copy to follow. Create at least one account with the `doctor` role, or those plans wait.
+- **Check the AI key.** Run `npm run agent:eval` in `next-app` with a working key (Groq now, or OpenAI GPT-6 Luna after the switch). All 8 cases must pass.
+- **Who is automatic:** only plans with no health condition, no allergy and no risk flag are sent without a person, after the safety checks in `src/lib/agent/guard.ts`. See `docs/AGENT.md`.
+- Tamil text for the changed review wording is not updated. Keep the language switch hidden until it is.
