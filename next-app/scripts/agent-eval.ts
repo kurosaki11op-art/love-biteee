@@ -5,8 +5,9 @@ import { LB } from '../src/engine/engine';
 import { aiNames } from '../src/lib/ai';
 import { checkAutoPlan } from '../src/lib/agent/guard';
 
-const vars = Object.fromEntries(fs.readFileSync('../.dev.vars', 'utf8').split('\n').filter(l => /^[A-Z_]+=/.test(l)).map(l => [l.split('=')[0], l.slice(l.indexOf('=') + 1).trim()]));
-const env = { GROQ_API_KEY: vars.GROQ_API_KEY, GROQ_MODEL: vars.GROQ_MODEL } as never;
+const vars = Object.fromEntries(fs.readFileSync('../.dev.vars', 'utf8').split(/\r?\n/).map(l => l.match(/^([A-Z_]+)\s*=\s*(.*)$/)).filter(Boolean).map(m => [m![1], m![2].trim().replace(/^(["'])(.*)\1$/, '$2')]));
+const provider = process.argv[2] || 'groq';
+const env = { ...vars, AI_PROVIDER: provider, AI_TIMEOUT_MS: '90000', ...(process.argv[3] ? { NVIDIA_MODEL: process.argv[3], GROQ_MODEL: process.argv[3] } : {}) } as never;
 const mk = (o: object) => ({ age: 32, sex: 'female', height: 160, weight: 68, goal: 'loss', activity: 'light', diet: 'veg', budget: 150, allergies: [], health: [], picks: [], ...o });
 const cases = [mk({}), mk({ sex: 'male', weight: 82, height: 175, goal: 'muscle', diet: 'nonveg', activity: 'moderate' }), mk({ diet: 'vegan' }), mk({ allergies: ['Milk', 'Nuts'] }), mk({ allergies: ['Gluten'], goal: 'maintain' }),
   mk({ goal: 'gain', weight: 52, height: 165 }), mk({ age: 55, goal: 'maintain', diet: 'nonveg' }), mk({ allergies: ['Soy', 'Egg', 'Sesame'], diet: 'veg' })];

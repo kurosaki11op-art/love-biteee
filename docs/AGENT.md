@@ -23,3 +23,9 @@ There is no model fine-tuning. It is not needed because the AI only writes names
 ## Settings
 - `DIETITIAN_EMAIL` = the admin address (gets held plans and doctor FYI emails).
 - `DOCTOR_EMAIL` = the doctor address (gets medical plans). New. Set it in Cloudflare secrets and `.dev.vars`.
+
+## Choosing the AI provider (tested 13 Dec 2026)
+Set `AI_PROVIDER=groq` (default) or `nvidia`. Keys: `GROQ_API_KEY` / `NVIDIA_API_KEY`; models: `GROQ_MODEL` / `NVIDIA_MODEL`. Optional `AI_TIMEOUT_MS` (default 15000). Quotes around values in `.dev.vars` are fine for the app.
+- **Groq `openai/gpt-oss-120b`**: 5 of 5 pass, about 3 s each, with `reasoning_effort: low`. The free tier allows 8,000 tokens a minute, so several plans in one minute will get a 429. The plan is then sent with the plain rule-based meal names (still fully correct, just less polished). A paid Groq tier or GPT-6 Luna removes this.
+- **NVIDIA free hosted models**: too slow for a checkout. `nemotron-3.5-lightning-30b-a3b` took about 12 s for a tiny request and often returns the answer after long reasoning; `nemotron-3-ultra-550b` and `mistral-large-4` timed out. Fine for testing, not for live orders.
+Run `npm run agent:eval -- groq` (or `-- nvidia <model>`) after any change.
