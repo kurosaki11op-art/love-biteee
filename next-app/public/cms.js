@@ -1,24 +1,32 @@
 "use strict";
 (() => {
+  // src/client/lib/dom.ts
+  function h(tag, attrs, ...kids) {
+    const e = document.createElement(tag);
+    const a = attrs || {};
+    for (const k in a) {
+      const v = a[k];
+      if (k === "class") e.className = v;
+      else if (typeof v === "function") e[k] = v;
+      else e.setAttribute(k, v);
+    }
+    const add = (c) => {
+      if (c == null || c === false) return;
+      if (Array.isArray(c)) {
+        c.forEach(add);
+        return;
+      }
+      e.append(typeof c === "object" ? c : document.createTextNode(String(c)));
+    };
+    kids.forEach(add);
+    return e;
+  }
+
   // src/client/cms.ts
   (function() {
     var api = function(p, b) {
       return LBAuth.api(p, b);
     };
-    function h(tag, attrs, ..._kids) {
-      var e = document.createElement(tag);
-      for (var k in attrs || {}) {
-        if (k === "class") e.className = attrs[k];
-        else if (k.slice(0, 2) === "on") e[k] = attrs[k];
-        else e.setAttribute(k, attrs[k]);
-      }
-      for (var i = 2; i < arguments.length; i++) {
-        var c = arguments[i];
-        if (c == null || c === false) continue;
-        e.append(c.nodeType ? c : document.createTextNode(c));
-      }
-      return e;
-    }
     var norm = function(s) {
       return String(s || "").replace(/\s+/g, " ").trim();
     };
@@ -32,7 +40,7 @@
     };
     var input = function(v, attrs) {
       var e = h("input", attrs || {});
-      e.value = v == null ? "" : v;
+      e.value = v == null ? "" : String(v);
       e.style.cssText = FIELD;
       return e;
     };
@@ -53,7 +61,8 @@
         items.forEach(function(q) {
           var go = function(d) {
             api("/api/reviews", { action: "moderate", id: q.id, decision: d }).then(function() {
-              reviews(box.replaceChildren() || box, st);
+              box.replaceChildren();
+              reviews(box, st);
             });
           };
           box.append(h("div", { class: "it" }, h("h3", {}, "★".repeat(q.rating) + "☆".repeat(5 - q.rating) + "  " + q.display_name + (q.city ? ", " + q.city : "")), h("p", {}, q.body), h("div", { class: "acts" }, h("button", { type: "button", onclick: function() {
@@ -84,22 +93,21 @@
     }
     function website(box, st) {
       st.textContent = "";
-      var sub = h("div", { class: "tabs" }), body = h("div", {}), cur = null;
-      var T = [["Settings", settings], ["Page text", pageText], ["Photos", photos], ["Blog", blog]];
+      var sub = h("div", { class: "tabs" }), body = h("div", {});
+      var T = [{ name: "Settings", fn: settings }, { name: "Page text", fn: pageText }, { name: "Photos", fn: photos }, { name: "Blog", fn: blog }];
       T.forEach(function(t) {
         var b = h("button", { type: "button", onclick: function() {
           show(t);
-        } }, t[0]);
+        } }, t.name);
         t.b = b;
         sub.append(b);
       });
       function show(t) {
-        cur = t;
         T.forEach(function(x) {
           x.b.classList.toggle("on", x === t);
         });
         body.replaceChildren();
-        t[1](body);
+        t.fn(body);
       }
       box.append(sub, body);
       show(T[0]);
@@ -234,6 +242,9 @@
       });
     }
     var UPERR = { too_big: "The photo is over 2 MB. Make it smaller.", bad_type: "Only JPG, PNG or WebP photos.", slow_down: "Too many uploads. Try later." };
+    var upErr = function(u) {
+      return u.j.error && UPERR[u.j.error] || "Upload failed.";
+    };
     function photos(box) {
       box.append(h("p", { class: "meta" }, "Pick a page and replace any photo. JPG, PNG or WebP, up to 2 MB. Photos with people need that person's written permission."));
       api("/api/cms?what=content").then(function(r) {
@@ -252,19 +263,20 @@
             out.replaceChildren();
             var seen = {};
             doc.querySelectorAll("img[src]").forEach(function(im) {
-              var src = im.getAttribute("src");
-              if (!src || /^data:/.test(src) || seen[src] || /^brand\/|logo|icon/i.test(src)) return;
+              var s0 = im.getAttribute("src");
+              if (!s0 || /^data:/.test(s0) || seen[s0] || /^brand\/|logo|icon/i.test(s0)) return;
+              var src = s0;
               seen[src] = 1;
               var shown = over[src] || src, pic = h("img", { src: /^https?:/.test(shown) ? shown : "/" + shown.replace(/^\//, ""), alt: im.getAttribute("alt") || "", style: "max-width:160px;max-height:120px;border-radius:10px;display:block" }), msg = h("span", { class: "meta" });
               var file = h("input", { type: "file", accept: "image/jpeg,image/png,image/webp", "aria-label": "Choose a new photo" });
               file.style.cssText = "margin:8px 0;display:block";
               file.onchange = function() {
-                var f = file.files[0];
+                var f = file.files && file.files[0];
                 if (!f) return;
                 msg.textContent = "Uploading…";
                 upload(f).then(function(u) {
                   if (!u.ok) {
-                    msg.textContent = UPERR[u.j.error] || "Upload failed.";
+                    msg.textContent = upErr(u);
                     return;
                   }
                   return api("/api/cms", { action: "content_save", kind: "image", original: src, replacement: u.j.url }).then(function(x) {
@@ -312,9 +324,9 @@
           });
         });
       }
-      function edit(p) {
+      function edit(post) {
         form.replaceChildren();
-        p = p || {};
+        var p = post || {};
         var msg = h("p", { class: "meta", role: "status" });
         var title = input(p.title, { maxlength: "140", placeholder: "Title" }), slug = input(p.slug, { maxlength: "80", placeholder: "web-address-of-article (optional)" }), ex = area(p.excerpt, 2), body = area(p.body, 14), cover = input(p.cover_url, { placeholder: "https://… (or upload below)" });
         var st = h("select", { "aria-label": "Status" }, h("option", { value: "draft" }, "Draft (not public)"), h("option", { value: "published" }, "Published"));
@@ -322,16 +334,17 @@
         st.value = p.status || "draft";
         var up = h("input", { type: "file", accept: "image/jpeg,image/png,image/webp" });
         up.onchange = function() {
-          var f = up.files[0];
+          var f = up.files && up.files[0];
           if (!f) return;
           msg.textContent = "Uploading…";
           upload(f).then(function(u) {
             if (u.ok) {
               cover.value = u.j.url;
               msg.textContent = "Photo uploaded. To put it inside the article write: ![describe the photo](" + u.j.url + ")";
-            } else msg.textContent = UPERR[u.j.error] || "Upload failed.";
+            } else msg.textContent = upErr(u);
           });
         };
+        var SAVEERR = { title_required: "Add a title.", slug_taken: "That web address is already used.", bad_slug: "Use letters and numbers in the web address." };
         var save = h("button", { type: "button", onclick: function() {
           msg.textContent = "Saving…";
           api("/api/cms", { action: "post_save", id: p.id, title: title.value, slug: slug.value, excerpt: ex.value, body: body.value, cover_url: cover.value, status: st.value }).then(function(x) {
@@ -340,7 +353,7 @@
               p.id = x.j.id;
               slug.value = x.j.slug;
               load();
-            } else msg.textContent = { title_required: "Add a title.", slug_taken: "That web address is already used.", bad_slug: "Use letters and numbers in the web address." }[x.j.error] || "Could not save.";
+            } else msg.textContent = x.j.error && SAVEERR[x.j.error] || "Could not save.";
           });
         } }, "Save");
         var del = p.id ? h("button", { type: "button", style: "background:#6A5E55", onclick: function() {

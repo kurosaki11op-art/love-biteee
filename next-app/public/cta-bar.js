@@ -28,9 +28,10 @@
     }
     var nav = document.getElementById("nav");
     if (nav && window.MutationObserver) {
+      const nv = nav;
       new MutationObserver(function() {
-        bar.classList.toggle("menu", nav.classList.contains("open"));
-      }).observe(nav, { attributes: true, attributeFilter: ["class"] });
+        bar.classList.toggle("menu", nv.classList.contains("open"));
+      }).observe(nv, { attributes: true, attributeFilter: ["class"] });
     }
   })();
 })();

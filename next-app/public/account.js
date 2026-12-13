@@ -1,30 +1,35 @@
 "use strict";
 (() => {
+  // src/client/lib/dom.ts
+  function need(sel, root) {
+    const el = (root || document).querySelector(sel);
+    if (!el) throw new Error("Missing element: " + sel);
+    return el;
+  }
+  function h(tag, attrs, ...kids) {
+    const e = document.createElement(tag);
+    const a = attrs || {};
+    for (const k in a) {
+      const v = a[k];
+      if (k === "class") e.className = v;
+      else if (typeof v === "function") e[k] = v;
+      else e.setAttribute(k, v);
+    }
+    const add = (c) => {
+      if (c == null || c === false) return;
+      if (Array.isArray(c)) {
+        c.forEach(add);
+        return;
+      }
+      e.append(typeof c === "object" ? c : document.createTextNode(String(c)));
+    };
+    kids.forEach(add);
+    return e;
+  }
+
   // src/client/account.ts
   (function() {
-    var $ = function(s, r) {
-      return (r || document).querySelector(s);
-    };
-    function h(tag, attrs, ..._kids) {
-      var e = document.createElement(tag);
-      for (var k in attrs || {}) {
-        if (k === "class") e.className = attrs[k];
-        else if (k.slice(0, 2) === "on") e[k] = attrs[k];
-        else e.setAttribute(k, attrs[k]);
-      }
-      for (var i = 2; i < arguments.length; i++) {
-        var c = arguments[i];
-        if (c == null || c === false) continue;
-        if (Array.isArray(c)) {
-          c.forEach(function(x) {
-            e.append(x);
-          });
-          continue;
-        }
-        e.append(c.nodeType ? c : document.createTextNode(c));
-      }
-      return e;
-    }
+    var $ = need;
     var fmt = function(d) {
       return new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
     };
@@ -85,11 +90,10 @@
       location.reload();
     };
     function dueText(o) {
-      var hrs = o.tier === "review" ? [24, 48] : [6, 12], t = new Date(o.created_at).getTime();
       return o.tier === "review" ? "A doctor and our team are reviewing your plan. Expected 24 to 48 hours after payment." : "Our team is reviewing your plan. Expected 6 to 12 hours after payment.";
     }
-    function planView(o) {
-      var plan = o.plan_json, box = h("div", { class: "aplan" }), tabs = h("div", { class: "days", role: "group", "aria-label": "Days" }), blocks = [];
+    function planView(o, plan) {
+      var box = h("div", { class: "aplan" }), tabs = h("div", { class: "days", role: "group", "aria-label": "Days" }), blocks = [];
       plan.days.forEach(function(d, di) {
         var b = h("button", { type: "button", "aria-pressed": di === 0 ? "true" : "false" }, "Day " + (di + 1));
         var blk = h("div", { class: "dayblock" });
@@ -102,7 +106,7 @@
         blk.append(h("p", { class: "fine" }, "Day total: " + d.totals.kcal + " kcal, " + d.totals.p + " g protein"));
         b.onclick = function() {
           tabs.querySelectorAll("button").forEach(function(x, k) {
-            x.setAttribute("aria-pressed", k === di);
+            x.setAttribute("aria-pressed", String(k === di));
           });
           blocks.forEach(function(x, k) {
             x.hidden = k !== di;
@@ -115,20 +119,19 @@
       blocks.forEach(function(b) {
         box.append(b);
       });
-      if (o.tips && o.tips.length) box.append(h("div", { class: "tips" }, h("h4", {}, "Tips for you"), h("ul", {}, o.tips.map(function(t2) {
-        return h("li", {}, t2);
+      if (o.tips && o.tips.length) box.append(h("div", { class: "tips" }, h("h4", {}, "Tips for you"), h("ul", {}, o.tips.map(function(t) {
+        return h("li", {}, t);
       }))));
-      var t = plan.targets;
       box.append(h("button", { class: "btn o", type: "button", onclick: function(e) {
-        pdf(o, e.currentTarget);
+        pdf(o, plan, e.currentTarget);
       } }, h("span", {}, "Download PDF")));
       return box;
     }
-    function pdf(o, btn) {
-      var label = btn.textContent, t = o.plan_json.targets;
+    function pdf(o, plan, btn) {
+      var label = btn.textContent, t = plan.targets;
       btn.disabled = true;
       btn.textContent = "Preparing PDF…";
-      fetch("/api/plan-pdf", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: (LBAuth.email() || "").split("@")[0], planName: "Love biteee plan", days: o.plan_json.days, targets: { kcal: t.kcal, protein: t.protein, carbs: t.carbs, fat: t.fat }, tips: o.tips || [] }) }).then(function(r) {
+      fetch("/api/plan-pdf", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: (LBAuth.email() || "").split("@")[0], planName: "Love biteee plan", days: plan.days, targets: { kcal: t.kcal, protein: t.protein, carbs: t.carbs, fat: t.fat }, tips: o.tips || [] }) }).then(function(r) {
         if (!r.ok) throw 0;
         return r.blob();
       }).then(function(b) {
@@ -182,9 +185,10 @@
         btn.disabled = true;
         var body = free ? { action: "report", order_id: o.id, message: ta.value } : { action: "change", order_id: o.id, message: ta.value, kind: "paid_change" };
         LBAuth.api("/api/account", body).then(function(r) {
+          var ERR = { window_closed: "The free 7 days ended. Reload to request a ₹" + price + " change.", already_open: "You already have an open request.", slow_down: "Too many tries. Wait a few minutes." };
           if (!r.ok) {
             btn.disabled = false;
-            err.textContent = { window_closed: "The free 7 days ended. Reload to request a ₹" + price + " change.", already_open: "You already have an open request.", slow_down: "Too many tries. Wait a few minutes." }[r.j.error] || "Something went wrong. Nothing was charged.";
+            err.textContent = r.j.error && ERR[r.j.error] || "Something went wrong. Nothing was charged.";
             return;
           }
           payChange(r.j, load);
@@ -198,7 +202,7 @@
       var w = h("input", { type: "number", step: "0.1", min: "25", max: "300", inputmode: "decimal", "aria-label": "Weight in kg", placeholder: "Weight (kg)" });
       var f = h("input", { type: "number", step: "5", min: "0", max: "100", inputmode: "numeric", "aria-label": "Percent of plan followed", placeholder: "% followed" });
       var msg = h("p", { class: "fine", role: "status" });
-      box.append(h("div", { class: "trow" }, w, f), h("button", { class: "btn", type: "button", onclick: function(e) {
+      box.append(h("div", { class: "trow" }, w, f), h("button", { class: "btn", type: "button", onclick: function() {
         if (!w.value && !f.value) {
           msg.textContent = "Enter a weight or a percentage.";
           return;
@@ -243,12 +247,13 @@
       var box = $("#orders");
       box.replaceChildren();
       $("#none").hidden = d.orders.length > 0;
+      var STATUS = { open: "with our team", awaiting_payment: "waiting for payment", done: "done", rejected: "could not be done" };
       d.orders.forEach(function(o, i) {
         var card = h("div", { class: "acard" });
         var st = o.status === "sent" || o.status === "approved" ? "Ready" : o.status === "failed" ? "Not approved" : "In review";
         card.append(h("div", { class: "ahead" }, h("h2", {}, i === 0 ? "Your plan" : "Earlier plan"), h("span", { class: "badge " + (st === "Ready" ? "g" : "a") }, st)));
         card.append(h("p", { class: "fine" }, "Ordered " + fmt(o.created_at) + (o.sent_at ? ". Sent " + fmt(o.sent_at) + ". Free changes until " + fmt(o.free_until) + "." : "")));
-        if (o.plan_json) card.append(planView(o));
+        if (o.plan_json) card.append(planView(o, o.plan_json));
         else if (o.status === "failed") card.append(h("p", {}, "We could not approve this plan. We will contact you, and you can ask for a full refund (see Refunds and changes). Your order reference is " + o.id.slice(0, 8).toUpperCase() + "."));
         else card.append(h("p", {}, dueText(o)), h("p", { class: "fine" }, "We never send a plan straight away. Every plan is reviewed first."));
         box.append(card);
@@ -259,7 +264,7 @@
       });
       box.append(deleteBox());
       if (d.requests.length) box.append(h("div", { class: "acard" }, h("h3", {}, "Your requests"), h("ul", { class: "logs" }, d.requests.map(function(r) {
-        return h("li", {}, fmt(r.created_at) + ": " + (r.kind === "report" ? "Problem report" : r.kind === "new_plan" ? "New plan" : "Change") + " – " + ({ open: "with our team", awaiting_payment: "waiting for payment", done: "done", rejected: "could not be done" }[r.status] || r.status));
+        return h("li", {}, fmt(r.created_at) + ": " + (r.kind === "report" ? "Problem report" : r.kind === "new_plan" ? "New plan" : "Change") + " – " + (STATUS[r.status] || r.status));
       }))));
     }
     function deleteBox() {

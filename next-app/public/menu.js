@@ -1,8 +1,15 @@
 "use strict";
 (() => {
+  // src/client/lib/dom.ts
+  function byId(id) {
+    const el = document.getElementById(id);
+    if (!el) throw new Error("Missing element: #" + id);
+    return el;
+  }
+
   // src/client/menu.ts
   (function() {
-    var h = document.getElementById("hd"), b = document.getElementById("burger"), n = document.getElementById("nav");
+    var h = byId("hd"), b = byId("burger"), n = byId("nav");
     function f() {
       h.classList.toggle("sc", scrollY > 10);
     }

@@ -170,7 +170,7 @@
         if (e.children.length) {
           if ([...e.children].some((c) => !/^(I|BR)$/.test(c.tagName))) return;
         }
-        if (!orig.has(e)) orig.set(e, e.textContent.trim());
+        if (!orig.has(e)) orig.set(e, (e.textContent || "").trim());
         const en2 = orig.get(e);
         if (TA[en2]) e.textContent = lang === "ta" ? TA[en2] : en2;
       });

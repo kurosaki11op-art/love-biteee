@@ -1,35 +1,44 @@
 // Browser script, ported from the old public/app.js. Behaviour unchanged.
-export {};
+import { need as $, q, qa as $$ } from './lib/dom';
+import type { Day } from '../engine/engine';
+
+type AppAttrs = Record<string, string | number | boolean | null | undefined | ((e: Event) => void)>;
+type AppKid = Node | string | number | null | undefined | AppKid[];
+type OrderReply = { mode?: string; orderId?: string; keyId?: string; razorpayOrderId?: string; amount?: number; error?: string };
+
 (function () {
   'use strict';
-  const $ = (s: string, r?: ParentNode | null): any => (r || document).querySelector(s);
-  const $$ = (s: string, r?: ParentNode | null): any[] => Array.from((r || document).querySelectorAll(s));
   const LB = window.LB;
-  const PLANS = {
+  type Profile = ReturnType<typeof readProfile>;
+  type PlanKey = keyof typeof PLANS;
+  const PLANS: Record<'plan', { name: string; price: number; days: number; review: boolean }> = {
     plan: { name: 'Love biteee plan', price: 911, days: 7, review: true },
   };
   let CHG = 99;   // price of a change after 7 days; both prices can be changed in the content editor
-  fetch('/api/content').then(r => r.ok ? r.json() : null).then(c => { if (c) { PLANS.plan.price = c.price; CHG = c.change_price; } }).catch(() => {});
+  fetch('/api/content').then(r => r.ok ? r.json() : null).then((c: { price: number; change_price: number } | null) => { if (c) { PLANS.plan.price = c.price; CHG = c.change_price; } }).catch(() => {});
   const ALLERGIES = ['Milk', 'Gluten', 'Nuts', 'Egg', 'Fish and shellfish', 'Soy', 'Sesame'];
   const HEALTH = ['Diabetes', 'Thyroid condition', 'PCOS or PCOD', 'Heart or blood pressure', 'Kidney condition', 'Pregnant or breastfeeding', 'Eating disorder history'];
-  const GOAL_TXT = { loss: 'lose weight', maintain: 'maintain weight', gain: 'gain weight', muscle: 'build muscle' };
+  const GOAL_TXT: Record<string, string> = { loss: 'lose weight', maintain: 'maintain weight', gain: 'gain weight', muscle: 'build muscle' };
 
   // ---------- helpers ----------
-  function h(tag: string, attrs?: any, ...kids: any[]): any {
-    const e = document.createElement(tag);
-    for (const k in (attrs || {})) {
-      if (k === 'class') e.className = attrs[k];
-      else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]);
-      else if (attrs[k] !== false && attrs[k] != null) e.setAttribute(k, attrs[k] === true ? '' : attrs[k]);
+  // Builds an element: 'class' sets className, on… adds a listener, true is an empty attribute, false and null are left out.
+  function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs?: AppAttrs, ...kids: AppKid[]): HTMLElementTagNameMap[K] {
+    const e = document.createElement(tag), a = attrs || {};
+    for (const k in a) {
+      const v = a[k];
+      if (k === 'class') e.className = String(v);
+      else if (typeof v === 'function') e.addEventListener(k.slice(2), v);
+      else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : String(v));
     }
-    kids.flat().forEach(c => { if (c != null) e.append(c.nodeType ? c : document.createTextNode(String(c))); });
+    const add = (c: AppKid): void => { if (Array.isArray(c)) c.forEach(add); else if (c != null) e.append(typeof c === 'object' ? c : document.createTextNode(String(c))); };
+    kids.forEach(add);
     return e;
   }
-  const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
-  const num = n => Math.round(n).toLocaleString('en-IN');
+  const inr = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN');
+  const num = (n: number) => Math.round(n).toLocaleString('en-IN');
 
   // ---------- language ----------
-  const TA = {
+  const TA: Record<string, string> = {
     nav_why: 'ஏன் நாங்கள்', nav_how: 'எப்படி', nav_plans: 'திட்டங்கள்', cta: 'என் திட்டத்தை உருவாக்கு', cta2: 'என் இலவச எண்களைப் பார்', seeplans: 'திட்டங்களைப் பார்',
     eyebrow: 'இந்திய உணவு மற்றும் ஊட்டச்சத்துத் திட்டங்கள்',
     h1: 'உங்கள் <em>தட்டுக்கும்</em> <em>பட்ஜெட்டுக்கும்</em> ஏற்ற உணவுத் திட்டம்.',
@@ -55,20 +64,24 @@ export {};
     g_h: 'நீங்கள் <i>எதைத் தேடுகிறீர்கள்?</i>', g_p: 'ஒன்றைத் தேர்ந்தெடுங்கள். கேள்வித்தாளை முன்பே நிரப்புவோம்.',
     tl1: 'எடை குறைக்க', tl2: 'தசை வளர்க்க', tl6: 'நன்றாகச் சாப்பிட', how_p: 'மூன்று படிகள், சுமார் இரண்டு நிமிடங்கள்.',
   };
-  const EN = {};
-  function applyLang(lang) {
-    $$('[data-i18n]').forEach(e => { const k = e.dataset.i18n; if (!(k in EN)) EN[k] = e.textContent; e.textContent = lang === 'ta' && TA[k] ? TA[k] : EN[k]; });
-    $$('[data-i18n-html]').forEach(e => { const k = e.dataset.i18nHtml; if (!(k in EN)) EN[k] = e.innerHTML; e.innerHTML = lang === 'ta' && TA[k] ? TA[k] : EN[k]; });
+  const EN: Record<string, string> = {};
+  function applyLang(lang: string) {
+    $$('[data-i18n]').forEach(e => { const k = e.dataset.i18n as string; if (!(k in EN)) EN[k] = e.textContent || ''; e.textContent = lang === 'ta' && TA[k] ? TA[k] : EN[k]; });
+    $$('[data-i18n-html]').forEach(e => { const k = e.dataset.i18nHtml as string; if (!(k in EN)) EN[k] = e.innerHTML; e.innerHTML = lang === 'ta' && TA[k] ? TA[k] : EN[k]; });
     document.documentElement.lang = lang;
-    $('#l-en').setAttribute('aria-pressed', lang === 'en');
-    $('#l-ta').setAttribute('aria-pressed', lang === 'ta');
+    $('#l-en').setAttribute('aria-pressed', String(lang === 'en'));
+    $('#l-ta').setAttribute('aria-pressed', String(lang === 'ta'));
     state.lang = lang;
     try { localStorage.setItem('lb-lang', lang); } catch (e) { /* storage blocked */ }
     window.dispatchEvent(new CustomEvent('lb-lang', { detail: lang }));
   }
 
   // ---------- state ----------
-  const state: any = { step: 1, lang: 'en', prefPlan: null, profile: null, assess: null, plan: null, planKey: null, picks: new Set(), tips: null, ai: false };
+  const state: {
+    step: number; lang: string; prefPlan: string | null | undefined; profile: Profile | null; assess: ReturnType<typeof LB.assess> | null;
+    plan: ReturnType<typeof LB.build> | null; planKey: PlanKey | null; picks: Set<number>; tips: string[] | null; ai: boolean;
+    ts?: string | null; tsw?: TurnstileWidget; server?: string; orderId?: string;
+  } = { step: 1, lang: 'en', prefPlan: null, profile: null, assess: null, plan: null, planKey: null, picks: new Set(), tips: null, ai: false };
 
   // The questionnaire lives on create-plan.html. Elsewhere this file only drives the language switch.
   if (!document.getElementById('wiz')) {
@@ -79,18 +92,18 @@ export {};
   }
 
   // chips
-  function chipGroup(id, items, warn) {
+  function chipGroup(id: string, items: string[], warn: boolean) {
     const box = $(id);
     items.forEach(t => box.append(h('label', { class: 'chip' + (warn ? ' warn' : '') }, h('input', { type: 'checkbox', value: t, onchange: updateNudge }), h('span', {}, t))));
   }
   chipGroup('#allergies', ALLERGIES, true);
   chipGroup('#health', HEALTH, true);
-  function checked(id) { return $$('input:checked', $(id)).map(i => i.value); }
+  function checked(id: string) { return $$<HTMLInputElement>('input:checked', $(id)).map(i => i.value); }
   function updateNudge() { $('#nudge').hidden = !(checked('#allergies').length || checked('#health').length); }
 
   // ---------- profile ----------
-  const val = id => $(id).value.trim();
-  const radio = n => { const e = $('input[name=' + n + ']:checked'); return e ? e.value : ''; };
+  const val = (id: string) => $<HTMLInputElement>(id).value.trim();
+  const radio = (n: string) => { const e = q<HTMLInputElement>('input[name=' + n + ']:checked'); return e ? e.value : ''; };
   function readProfile() {
     return {
       name: val('#name'), phone: val('#phone'), email: val('#email'),
@@ -101,12 +114,12 @@ export {};
   }
 
   // ---------- validation ----------
-  function setErr(key, msg) {
-    const el = $('.err[data-for=' + key + ']'); if (el) el.textContent = msg || '';
-    const inp = $('#' + key); if (inp) inp.classList.toggle('bad', !!msg);
+  function setErr(key: string, msg: string) {
+    const el = q('.err[data-for=' + key + ']'); if (el) el.textContent = msg || '';
+    const inp = q('#' + key); if (inp) inp.classList.toggle('bad', !!msg);
     return !msg;
   }
-  function validate(step) {
+  function validate(step: number) {
     let ok = true;
     const p = readProfile();
     if (step === 1) {
@@ -131,7 +144,7 @@ export {};
     const p = readProfile();
     const ok = new Set(LB.allowed(p).map(f => f.id));
     const R = LB.ROLE_IDS;
-    const groups = [
+    const groups: [string, number[]][] = [
       ['Breakfast and carbs', [...R.bmain, ...R.grain, ...R.dgrain]],
       ['Protein', [...R.pplant, ...R.pnv, ...R.bprot, ...R.sprot]],
       ['Vegetables and fruit', [...R.veg, ...R.fruit]],
@@ -144,7 +157,7 @@ export {};
       const wrap = h('div', { class: 'chips' });
       uniq.forEach((id, i) => {
         const f = LB.byId[id];
-        const inp = h('input', { type: 'checkbox', value: id, onchange: e => { e.target.checked ? state.picks.add(id) : state.picks.delete(id); pickCount(); } });
+        const inp = h('input', { type: 'checkbox', value: id, onchange: e => { (e.target as HTMLInputElement).checked ? state.picks.add(id) : state.picks.delete(id); pickCount(); } });
         inp.checked = state.picks.has(id);
         const chip = h('label', { class: 'chip', 'data-extra': i >= 10 ? '1' : null }, inp, h('span', {}, f.name.replace(/ \(.*\)/, '')));
         if (i >= 10) chip.hidden = true;
@@ -165,13 +178,13 @@ export {};
   }
 
   // ---------- results ----------
-  function ringSVG(t, size) {
+  function ringSVG(t: { carbs: number; protein: number; fat: number }, size: number) {
     const C = 2 * Math.PI * 24;
     const k = [t.carbs * 4, t.protein * 4, t.fat * 9], tot = k[0] + k[1] + k[2];
     const cols = ['#0E3B2E', '#C8A24A', '#B4552D'];
     let off = 0;
     const NS = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 64 64'); svg.setAttribute('width', size); svg.setAttribute('height', size); svg.setAttribute('aria-hidden', 'true');
+    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 64 64'); svg.setAttribute('width', String(size)); svg.setAttribute('height', String(size)); svg.setAttribute('aria-hidden', 'true');
     const g = document.createElementNS(NS, 'g'); g.setAttribute('fill', 'none'); g.setAttribute('stroke-width', '8'); g.setAttribute('transform', 'rotate(-90 32 32)');
     k.forEach((v, i) => {
       const len = Math.max(2, v / tot * C - 3);
@@ -210,7 +223,7 @@ export {};
   }
 
   function renderPackages() {
-    const a = state.assess, box = $('#pk'); box.replaceChildren();
+    const a = state.assess!, box = $('#pk'); box.replaceChildren();
     if (a.blocked) { $('#next').hidden = true; return; }
     state.planKey = 'plan';
     const pl = PLANS.plan, med = a.tier === 'review';
@@ -228,7 +241,7 @@ export {};
   // ---------- navigation ----------
   function show(step: number, quiet?: boolean) {
     state.step = step;
-    $$('.step').forEach(s => s.hidden = +s.dataset.step !== step);
+    $$('.step').forEach(s => s.hidden = +(s.dataset.step as string) !== step);
     $$('.prog i').forEach((b, i) => b.classList.toggle('on', i < step));
     $('#stepno').textContent = 'Step ' + step + ' of 5';
     $('#back').hidden = step === 1;
@@ -242,7 +255,7 @@ export {};
   }
   $('#next').addEventListener('click', () => {
     if (state.step < 5) { if (validate(state.step)) show(state.step + 1); return; }
-    if (!$('#consent').checked) { const e = $('.err[data-for=consent]'); e.textContent = 'Please accept to continue'; return; }
+    if (!$<HTMLInputElement>('#consent').checked) { const e = $('.err[data-for=consent]'); e.textContent = 'Please accept to continue'; return; }
     $('.err[data-for=consent]').textContent = '';
     openPay();
   });
@@ -252,27 +265,27 @@ export {};
 
   // ---------- payment (demo) ----------
   function openPay(): void {
-    const pl = PLANS[state.planKey];
+    const pl = PLANS[state.planKey!];
     $('#pay-plan').textContent = pl.name + ', ' + pl.days + '-day menu';
     $('#pay-amt').textContent = inr(pl.price);
-    $('#pay-mail').textContent = (window.LBAuth && LBAuth.email()) || state.profile.email;
+    $('#pay-mail').textContent = (window.LBAuth && LBAuth.email()) || state.profile!.email;
     $('#pay').hidden = false; $('#pay-ok').focus();
-    const mode = k => { const t = !k ? 'demo' : /^rzp_test/.test(k) ? 'test' : 'live'; $('#pay-badge').hidden = t === 'live'; $('#pay-badge').textContent = t === 'demo' ? 'DEMO PAYMENT' : 'TEST MODE'; $('#pay-ok').textContent = t === 'demo' ? 'Continue (demo)' : 'Pay now'; $('#pay-note').textContent = t === 'demo' ? 'Demo mode: no payment is taken and nothing is sent.' : t === 'test' ? 'Test mode: no real money is taken. Use the test options in the payment window.' : 'Pay securely with UPI, card or netbanking. Your plan is sent to the email below.'; };
+    const mode = (k: string | undefined) => { const t = !k ? 'demo' : /^rzp_test/.test(k) ? 'test' : 'live'; $('#pay-badge').hidden = t === 'live'; $('#pay-badge').textContent = t === 'demo' ? 'DEMO PAYMENT' : 'TEST MODE'; $('#pay-ok').textContent = t === 'demo' ? 'Continue (demo)' : 'Pay now'; $('#pay-note').textContent = t === 'demo' ? 'Demo mode: no payment is taken and nothing is sent.' : t === 'test' ? 'Test mode: no real money is taken. Use the test options in the payment window.' : 'Pay securely with UPI, card or netbanking. Your plan is sent to the email below.'; };
     mode('');
-    state.ts = ''; $('#pay-ok').disabled = true;
-    LBTurnstile.mount($('#pay-ts'), tok => { state.ts = tok; $('#pay-ok').disabled = (tok === null) || paying; }).then(t => { state.tsw = t; });
-    fetch('/api/config').then(r => r.json()).then(c => mode(c.razorpayKeyId)).catch(() => {});
+    state.ts = ''; $<HTMLButtonElement>('#pay-ok').disabled = true;
+    LBTurnstile.mount($('#pay-ts'), tok => { state.ts = tok; $<HTMLButtonElement>('#pay-ok').disabled = (tok === null) || paying; }).then(t => { state.tsw = t; });
+    fetch('/api/config').then(r => r.json()).then((c: AuthConfig) => mode(c.razorpayKeyId)).catch(() => {});
   }
   $('#pay-cancel').addEventListener('click', () => { $('#pay').hidden = true; $('#pay-auth').hidden = true; $('#pay-ok').hidden = false; });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#pay').hidden = true; });
   // delivery van drives across the button while the order is placed, then it reads "Order placed"
-  const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function truck(btn) {
+  const reduceMotion = 'matchMedia' in window && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function truck(btn: HTMLElement) {
     const t0 = Date.now(), van = h('span', { class: 'van', 'aria-hidden': 'true' });
     van.innerHTML = '<svg viewBox="0 0 64 30"><rect x="14" y="4" width="30" height="17" rx="2" fill="#FAF5E9"/><path d="M44 9h9l7 7v5H44z" fill="#C8A24A"/><rect x="2" y="12" width="9" height="9" rx="1" fill="#F2A33A"/><circle cx="22" cy="23" r="4" fill="#12281F"/><circle cx="52" cy="23" r="4" fill="#12281F"/></svg>';
     btn.classList.add('driving'); btn.append(van);
     return {
-      stop(ok) {
+      stop(ok: boolean) {
         const wait = reduceMotion ? 0 : Math.max(0, 1700 - (Date.now() - t0));
         return new Promise<void>(res => setTimeout(() => {
           van.remove(); btn.classList.remove('driving');
@@ -285,39 +298,39 @@ export {};
 
   let paying = false;
   // Plans are built inside a member account. Without a session (and with accounts configured) ask for sign-in first.
-  function askAuth(c) {
+  function askAuth() {
     const box = $('#pay-auth'); box.hidden = false; $('#pay-ok').hidden = true;
-    const em = $('#pa-em'); if (!em.value) em.value = state.profile.email || '';
+    const em = $<HTMLInputElement>('#pa-em'); if (!em.value) em.value = state.profile!.email || '';
     $('#pa-go').onclick = async () => {
-      const err = $('#pa-err'); err.textContent = ''; const e = em.value.trim(), p = $('#pa-pw').value, up = $('#pa-up').checked;
+      const err = $('#pa-err'); err.textContent = ''; const e = em.value.trim(), p = $<HTMLInputElement>('#pa-pw').value, up = $<HTMLInputElement>('#pa-up').checked;
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) || p.length < 8) { err.textContent = 'Enter a valid email and a password of at least 8 characters.'; return; }
-      $('#pa-go').disabled = true;
-      const r = await (up ? LBAuth.signUp(e, p) : LBAuth.signIn(e, p)); $('#pa-go').disabled = false;
+      $<HTMLButtonElement>('#pa-go').disabled = true;
+      const r = await (up ? LBAuth.signUp(e, p) : LBAuth.signIn(e, p)); $<HTMLButtonElement>('#pa-go').disabled = false;
       if (r.error) { err.textContent = r.error; return; }
-      if (r.confirm) { err.textContent = 'Check your email and tap the confirm link, then come back and press Sign in.'; $('#pa-up').checked = false; return; }
+      if (r.confirm) { err.textContent = 'Check your email and tap the confirm link, then come back and press Sign in.'; $<HTMLInputElement>('#pa-up').checked = false; return; }
       box.hidden = true; $('#pay-ok').hidden = false; $('#pay-mail').textContent = e; $('#pay-ok').click();
     };
   }
   $('#pay-ok').addEventListener('click', () => {
     if (paying) return;
     LBAuth.cfg().then(c => (c.supabaseUrl ? LBAuth.token() : Promise.resolve('')).then(tok => {
-      if (c.supabaseUrl && !tok) return askAuth(c);
+      if (c.supabaseUrl && !tok) return askAuth();
       startPay(tok);
     }));
   });
   // Remember an order that was sent to Razorpay, so a dropped connection never leaves the customer guessing.
-  const setPending = id => { try { localStorage.setItem('lb-pending', JSON.stringify({ id, t: Date.now() })); } catch (e) { /* storage blocked */ } };
+  const setPending = (id: string | undefined) => { try { localStorage.setItem('lb-pending', JSON.stringify({ id, t: Date.now() })); } catch (e) { /* storage blocked */ } };
   const clearPending = () => { try { localStorage.removeItem('lb-pending'); } catch (e) { /* ignore */ } };
-  function startPay(tok) {
-    if (paying) return; paying = true; $('#pay-ok').disabled = true;
+  function startPay(tok: string) {
+    if (paying) return; paying = true; $<HTMLButtonElement>('#pay-ok').disabled = true;
     const tk = truck($('#pay-ok'));
-    const done = () => { paying = false; $('#pay-ok').disabled = false; };
+    const done = () => { paying = false; $<HTMLButtonElement>('#pay-ok').disabled = false; };
     const go = () => { $('#pay').hidden = true; generate().finally(done); };
-    const msgs = { network: 'Connection lost. Nothing was charged. Check your internet and try again.', has_plan: 'You already have a plan. Open your account to see it or ask for a change.', login: 'Please sign in to continue.', slow_down: 'Too many tries. Please wait a few minutes.', blocked: 'Plans are for adults only.', captcha: 'Please complete the check and try again.' };
-    const fail = (code?: string) => { done(); if (state.tsw) state.tsw.reset(); let e = $('#pay-err'); if (!e) { e = h('p', { id: 'pay-err', class: 'err', role: 'alert' }); $('#pay-ok').parentNode.before(e); } e.textContent = msgs[code] || 'Something went wrong. Nothing was charged. Please try again.'; };
-    const p = state.profile;
+    const msgs: Record<string, string> = { network: 'Connection lost. Nothing was charged. Check your internet and try again.', has_plan: 'You already have a plan. Open your account to see it or ask for a change.', login: 'Please sign in to continue.', slow_down: 'Too many tries. Please wait a few minutes.', blocked: 'Plans are for adults only.', captcha: 'Please complete the check and try again.' };
+    const fail = (code?: string) => { done(); if (state.tsw) state.tsw.reset(); let e = q('#pay-err'); if (!e) { e = h('p', { id: 'pay-err', class: 'err', role: 'alert' }); ($('#pay-ok').parentNode as Element).before(e); } e.textContent = (code && msgs[code]) || 'Something went wrong. Nothing was charged. Please try again.'; };
+    const p = state.profile!;
     fetch('/api/order', { method: 'POST', headers: { 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify({ profile: p, plan: state.planKey, consent: true, lang: state.lang, turnstile: state.ts }) })
-      .then(r => r.json().then(j => ({ ok: r.ok, j })))
+      .then(r => r.json().then((j: OrderReply) => ({ ok: r.ok, j })))
       .then(({ ok, j }) => {
         if (!ok) return tk.stop(false).then(() => fail(j.error));
         state.server = j.mode; state.orderId = j.orderId || '';
@@ -332,7 +345,7 @@ export {};
   }
 
   // ---------- generation ----------
-  function fallbackTips(p, t) {
+  function fallbackTips(p: Profile) {
     const tips = [
       'Weigh cooked foods on a kitchen scale for the first week. After that you will judge portions by eye.',
       'Spread protein across the day instead of eating it all at one meal. It is easier and often cheaper.',
@@ -344,37 +357,38 @@ export {};
 
   async function generate() {
     const sec = $('#plan-sec'), view = $('#planview');
-    const p = state.profile, pl = PLANS[state.planKey];
+    const p = state.profile!, pl = PLANS[state.planKey!];
     $('#build').hidden = true; sec.hidden = false;
     view.replaceChildren(h('h2', {}, 'Preparing your plan…'), h('p', { class: 'fine' }, 'Checking your numbers, foods and allergies.'), h('div', { class: 'skel' }, h('i'), h('i'), h('i'), h('i')));
     sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const t0 = Date.now();
-    state.plan = LB.build(p, pl.days);
-    state.tips = fallbackTips(p, state.plan.targets); state.ai = false;
+    const plan = state.plan = LB.build(p, pl.days);
+    state.tips = fallbackTips(p); state.ai = false;
     try {
-      const payload = { lang: state.lang, goal: GOAL_TXT[p.goal], diet: p.diet, days: state.plan.days.map(d => d.meals.map(m => m.items.map(i => LB.short(i.name)))) };
+      const payload = { lang: state.lang, goal: GOAL_TXT[p.goal], diet: p.diet, days: plan.days.map(d => d.meals.map(m => m.items.map(i => LB.short(i.name)))) };
       const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 12000);
       const r = await fetch('/api/plan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload), signal: ctl.signal });
       clearTimeout(to);
       if (r.ok) {
-        const j = await r.json();
-        if (Array.isArray(j.days) && j.days.length === state.plan.days.length) {
+        const j: { days?: unknown; tips?: unknown } = await r.json();
+        const jd = j.days;
+        if (Array.isArray(jd) && jd.length === plan.days.length) {
           let good = true;
-          j.days.forEach((names, di) => { if (!Array.isArray(names) || names.length !== state.plan.days[di].meals.length) good = false; });
-          if (good) { j.days.forEach((names, di) => names.forEach((n, mi) => { if (typeof n === 'string' && n.trim()) state.plan.days[di].meals[mi].name = n.trim().slice(0, 80); })); state.ai = true; }
+          jd.forEach((names: unknown, di) => { if (!Array.isArray(names) || names.length !== plan.days[di].meals.length) good = false; });
+          if (good) { (jd as unknown[][]).forEach((names, di) => names.forEach((n, mi) => { if (typeof n === 'string' && n.trim()) plan.days[di].meals[mi].name = n.trim().slice(0, 80); })); state.ai = true; }
         }
-        if (Array.isArray(j.tips) && j.tips.length) state.tips = j.tips.filter(x => typeof x === 'string').slice(0, 4).map(x => x.slice(0, 220));
+        if (Array.isArray(j.tips) && j.tips.length) state.tips = (j.tips as unknown[]).filter((x): x is string => typeof x === 'string').slice(0, 4).map(x => x.slice(0, 220));
       }
     } catch (e) { /* offline or no key: the rule-based plan is still complete */ }
     const wait = 1400 - (Date.now() - t0); if (wait > 0) await new Promise(r => setTimeout(r, wait));
     renderPlan();
   }
 
-  async function savePdf(btn) {
-    const p = state.profile, pl = PLANS[state.planKey], t = state.plan.targets; const label = btn.textContent;
+  async function savePdf(btn: HTMLButtonElement) {
+    const p = state.profile!, pl = PLANS[state.planKey!], plan = state.plan!, t = plan.targets; const label = btn.textContent;
     btn.disabled = true; btn.textContent = 'Preparing PDF…';
     try {
-      const r = await fetch('/api/plan-pdf', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: p.name, planName: pl.name, days: state.plan.days, targets: { kcal: t.kcal, protein: t.protein, carbs: t.carbs, fat: t.fat }, tips: state.tips }) });
+      const r = await fetch('/api/plan-pdf', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: p.name, planName: pl.name, days: plan.days, targets: { kcal: t.kcal, protein: t.protein, carbs: t.carbs, fat: t.fat }, tips: state.tips }) });
       if (!r.ok) throw new Error('pdf ' + r.status);
       const url = URL.createObjectURL(await r.blob()); const a = document.createElement('a'); a.href = url; a.download = 'love-biteee-plan.pdf'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
     } catch (e) { window.print(); }                           // offline or no API: fall back to the browser's print dialog
@@ -382,8 +396,8 @@ export {};
   }
 
   function renderPlan() {
-    const view = $('#planview'), p = state.profile, pl = PLANS[state.planKey], plan = state.plan, t = plan.targets;
-    const med = state.assess.tier === 'review', review = true;
+    const view = $('#planview'), p = state.profile!, pl = PLANS[state.planKey!], plan = state.plan!;
+    const med = state.assess!.tier === 'review', review: boolean = true;
     view.replaceChildren();
     const first = p.name.split(' ')[0];
     if (review) {                                             // nothing is shown or sent instantly: every plan is reviewed first
@@ -404,26 +418,26 @@ export {};
     view.append(h('div', { class: 'banner ' + (review ? 'rev' : 'ok'), style: 'margin:0 0 6px' },
       state.server && state.server !== 'offline' ? 'We have emailed your plan as a PDF to ' + p.email + '. You can also save it below.' : 'Demo mode: nothing was emailed. You can save the plan below.'));
     const days = h('div', { class: 'days no-print', role: 'group', 'aria-label': 'Days' });
-    const blocks = [];
+    const blocks: HTMLElement[] = [];
     plan.days.forEach((d, di) => {
       const btn = h('button', { type: 'button', 'aria-pressed': di === 0 ? 'true' : 'false', onclick: () => selectDay(di) }, 'Day ' + (di + 1));
       days.append(btn);
       const blk = h('div', { class: 'dayblock' }); blk.hidden = di !== 0; blocks.push(blk);
       drawDay(blk, d, di);
     });
-    function selectDay(di) { $$('button', days).forEach((b, i) => b.setAttribute('aria-pressed', i === di)); blocks.forEach((b, i) => b.hidden = i !== di); }
+    function selectDay(di: number) { $$('button', days).forEach((b, i) => b.setAttribute('aria-pressed', String(i === di))); blocks.forEach((b, i) => b.hidden = i !== di); }
     if (plan.days.length > 1) view.append(days);
     blocks.forEach(b => view.append(b));
-    view.append(h('div', { class: 'tips' }, h('h4', {}, 'Tips for you'), h('ul', {}, state.tips.map(x => h('li', {}, x)))));
+    view.append(h('div', { class: 'tips' }, h('h4', {}, 'Tips for you'), h('ul', {}, (state.tips || []).map(x => h('li', {}, x)))));
     view.append(h('div', { class: 'acts' },
-      h('button', { class: 'btn btn-p', type: 'button', onclick: e => savePdf(e.currentTarget) }, 'Save as PDF'),
+      h('button', { class: 'btn btn-p', type: 'button', onclick: e => savePdf(e.currentTarget as HTMLButtonElement) }, 'Save as PDF'),
       h('button', { class: 'linkbtn', type: 'button', onclick: () => location.reload() }, 'Start again')));
     view.append(h('p', { class: 'disc' }, 'General guidance, not medical advice. Food values come from the ICMR-NIN IFCT 2017 where available and are estimates for prepared dishes; costs are indicative. Cooked foods are shown as cooked weight; meat and fish as raw weight.'));
     $('#plan-sec').scrollIntoView({ block: 'start' });
   }
 
-  function drawDay(blk, d, di) {
-    const p = state.profile, t = state.plan.targets, budget = p.budget;
+  function drawDay(blk: HTMLElement, d: Day, di: number) {
+    const p = state.profile!, t = state.plan!.targets, budget = p.budget;
     blk.replaceChildren();
     d.meals.forEach((m, mi) => {
       const kc = m.items.reduce((s, i) => s + i.kcal, 0);
@@ -448,12 +462,12 @@ export {};
 
   // ---------- program tiles pre-fill the questionnaire ----------
   $$('.tile, .gl, .mega a[data-goal], .mega a[data-health]').forEach(t => t.addEventListener('click', e => {
-    const notes = [];
+    const notes: string[] = [];
     if (t.dataset.goal) {
-      const r = $('input[name=goal][value=' + t.dataset.goal + ']'); if (r) { r.checked = true; notes.push(($('.gt', t) || $('b', t) || t).textContent); }
+      const r = q<HTMLInputElement>('input[name=goal][value=' + t.dataset.goal + ']'); if (r) { r.checked = true; notes.push((q('.gt', t) || q('b', t) || t).textContent || ''); }
     }
     if (t.dataset.health) {
-      const c = $$('#health input').find(i => i.value === t.dataset.health); if (c) { c.checked = true; updateNudge(); notes.push(t.dataset.health + ', which a doctor reviews'); }
+      const c = $$<HTMLInputElement>('#health input').find(i => i.value === t.dataset.health); if (c) { c.checked = true; updateNudge(); notes.push(t.dataset.health + ', which a doctor reviews'); }
     }
     const pn = $('#prenote'); pn.textContent = 'Pre-selected for you: ' + notes.join('; ') + '. You can change it in the questionnaire.'; pn.hidden = false;
     e.preventDefault(); show(1, true);
@@ -469,10 +483,10 @@ export {};
   // ---------- already paid? Never show the payment steps again ----------
   (function alreadyHavePlan() {
     if (!window.LBAuth || !LBAuth.email()) return;
-    LBAuth.api('/api/my-plans').then(r => {
+    LBAuth.api<{ orders?: { status: string; tier: string }[] }>('/api/my-plans').then(r => {
       const o = r.ok && r.j.orders && r.j.orders[0];
       if (!o) {                                                  // no confirmed plan: was a payment left unfinished?
-        let pend = null; try { pend = JSON.parse(localStorage.getItem('lb-pending') || 'null'); } catch (e) { /* ignore */ }
+        let pend: { id: string; t: number } | null = null; try { pend = JSON.parse(localStorage.getItem('lb-pending') || 'null'); } catch (e) { /* ignore */ }
         if (!pend || Date.now() - pend.t > 3 * 86400000) { clearPending(); return; }
         $('#build').before(h('div', { class: 'banner rev', role: 'status', style: 'margin:16px auto;max-width:720px' }, 'We could not confirm your last payment yet. If money was taken, your plan will show in your account within a few minutes, so please do not pay again. ', h('a', { href: 'account.html' }, 'Open my account')));
         return;
@@ -492,11 +506,11 @@ export {};
 
   // ---------- links from program pages and the home page: ?goal= ?health= ?plan= ----------
   (function prefill() {
-    const q = new URLSearchParams(location.search), notes = [];
-    const g = q.get('goal'), hl = q.get('health'), pl = q.get('plan');
-    if (g) { const r = $('input[name=goal][value="' + g + '"]'); if (r) { r.checked = true; const lab = r.closest('label'); notes.push(($('b', lab) || lab).textContent); } }
-    if (hl) { const c = $$('#health input').find(i => i.value === hl); if (c) { c.checked = true; updateNudge(); notes.push(hl + ', which a doctor reviews'); } }
-    if (PLANS[pl]) state.prefPlan = pl;
+    const qs = new URLSearchParams(location.search), notes: string[] = [];
+    const g = qs.get('goal'), hl = qs.get('health'), pl = qs.get('plan');
+    if (g) { const r = q<HTMLInputElement>('input[name=goal][value="' + g + '"]'); if (r) { r.checked = true; const lab = r.closest('label') as HTMLLabelElement; notes.push((q('b', lab) || lab).textContent || ''); } }
+    if (hl) { const c = $$<HTMLInputElement>('#health input').find(i => i.value === hl); if (c) { c.checked = true; updateNudge(); notes.push(hl + ', which a doctor reviews'); } }
+    if (pl && pl in PLANS) state.prefPlan = pl;
     if (notes.length) { const pn = $('#prenote'); pn.textContent = 'Pre-selected for you: ' + notes.join('; ') + '. You can change it in the questionnaire.'; pn.hidden = false; }
   })();
 })();

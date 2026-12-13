@@ -3,8 +3,9 @@
   // src/client/site-info.ts
   window.SITE_INFO = { business: "", email: "", phone: "", hours: "", address: "", grievanceName: "", grievanceEmail: "" };
   (function() {
-    var i = window.SITE_INFO, box = document.getElementById("siteinfo");
-    if (!box) return;
+    var i = window.SITE_INFO, el = document.getElementById("siteinfo");
+    if (!el) return;
+    var box = el;
     function row(label, val, link) {
       if (!val) return;
       var p = document.createElement("p"), b = document.createElement("b");

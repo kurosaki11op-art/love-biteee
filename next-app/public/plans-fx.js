@@ -1,13 +1,31 @@
 "use strict";
 (() => {
+  // src/client/lib/dom.ts
+  function q(sel, root) {
+    return (root || document).querySelector(sel);
+  }
+  function need(sel, root) {
+    const el = (root || document).querySelector(sel);
+    if (!el) throw new Error("Missing element: " + sel);
+    return el;
+  }
+  function qa(sel, root) {
+    return Array.from((root || document).querySelectorAll(sel));
+  }
+  function byId(id) {
+    const el = document.getElementById(id);
+    if (!el) throw new Error("Missing element: #" + id);
+    return el;
+  }
+
   // src/client/plans-fx.ts
   (function() {
     const tog = document.getElementById("medtog");
     if (!tog) return;
-    const row = document.getElementById("planrow"), warn = document.getElementById("medwarn");
-    const plans = [...row.querySelectorAll(".plan")];
-    const plus = plans.find((p) => /Plus/.test(p.querySelector("h3").textContent));
-    const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const row = byId("planrow"), warn = byId("medwarn");
+    const plans = qa(".plan", row);
+    const plus = plans.find((p) => /Plus/.test(need("h3", p).textContent || ""));
+    const reduce = "matchMedia" in window && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const colors = ["#C8A24A", "#F2A33A", "#2F9E6E", "#E0553A", "#A8E0CC"];
     function burst(from) {
       if (reduce) return;
@@ -30,13 +48,13 @@
         const isPlus = p === plus;
         p.classList.toggle("off", on && !isPlus);
         p.classList.toggle("rec", on && isPlus);
-        const b = p.querySelector(".btn");
+        const b = need(".btn", p);
         if (!isPlus) {
           b.setAttribute("aria-disabled", on ? "true" : "false");
           b.tabIndex = on ? -1 : 0;
         }
       });
-      if (on) burst(plus.querySelector(".pr"));
+      if (on && plus) burst(q(".pr", plus));
     }
     tog.addEventListener("change", () => apply(tog.checked));
     row.addEventListener("click", (e) => {

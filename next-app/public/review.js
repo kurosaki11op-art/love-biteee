@@ -1,27 +1,35 @@
 "use strict";
 (() => {
+  // src/client/lib/dom.ts
+  function need(sel, root) {
+    const el = (root || document).querySelector(sel);
+    if (!el) throw new Error("Missing element: " + sel);
+    return el;
+  }
+  function h(tag, attrs, ...kids) {
+    const e = document.createElement(tag);
+    const a = attrs || {};
+    for (const k in a) {
+      const v = a[k];
+      if (k === "class") e.className = v;
+      else if (typeof v === "function") e[k] = v;
+      else e.setAttribute(k, v);
+    }
+    const add = (c) => {
+      if (c == null || c === false) return;
+      if (Array.isArray(c)) {
+        c.forEach(add);
+        return;
+      }
+      e.append(typeof c === "object" ? c : document.createTextNode(String(c)));
+    };
+    kids.forEach(add);
+    return e;
+  }
+
   // src/client/review.ts
   (function() {
-    var $ = function(s) {
-      return document.querySelector(s);
-    }, data = null, tab = "plans";
-    function h(tag, attrs, ..._kids) {
-      var e = document.createElement(tag);
-      for (var k in attrs || {}) {
-        if (k === "class") e.className = attrs[k];
-        else if (k.slice(0, 2) === "on") e[k] = attrs[k];
-        else e.setAttribute(k, attrs[k]);
-      }
-      for (var i = 2; i < arguments.length; i++) {
-        var c = arguments[i];
-        if (c == null || c === false) continue;
-        if (Array.isArray(c)) c.forEach(function(x) {
-          e.append(x);
-        });
-        else e.append(c.nodeType ? c : document.createTextNode(c));
-      }
-      return e;
-    }
+    var $ = need, data = null, tab = "plans";
     function sub(o) {
       return o.paid_at || o.created_at;
     }
@@ -91,12 +99,12 @@
           });
           return;
         }
-        data = r.j;
+        var d = data = r.j;
         $("#lg").hidden = true;
         $("#tabs").hidden = false;
         $("#out").hidden = false;
-        $("#who").textContent = LBAuth.email() + " (" + data.role + ")";
-        $("#tt").hidden = $("#td").hidden = $("#tw").hidden = $("#te").hidden = data.role !== "admin";
+        $("#who").textContent = LBAuth.email() + " (" + d.role + ")";
+        $("#tt").hidden = $("#td").hidden = $("#tw").hidden = $("#te").hidden = d.role !== "admin";
         draw();
       });
     }
@@ -145,13 +153,14 @@
         });
       };
       var prof = o.profile || {}, pf = "Age " + prof.age + ", " + prof.sex + ", " + prof.height + " cm, " + prof.weight + " kg. Goal: " + prof.goal + ". Diet: " + prof.diet + ". Allergies: " + ((prof.allergies || []).join(", ") || "none") + ". Health: " + ((prof.health || []).join(", ") || "none") + ".";
+      var reasons = o.reasons || [];
       return h(
         "div",
         { class: "it" },
         h("h3", {}, o.customers && o.customers.name || "Customer"),
         h("div", { class: "meta" }, h("span", { class: "tag " + (med ? "med" : "std") }, med ? "Medical condition: doctor + admin" : "Standard: admin"), h("span", { class: "tag " + (due.late ? "late" : "std") }, due.text), isChange ? h("span", { class: "tag med" }, "Change request") : null),
         isChange ? h("p", {}, "Customer says: “" + msg + "”") : null,
-        !isChange && (o.reasons || []).length ? h("p", { class: "meta" }, "Why review: " + o.reasons.join("; ")) : null,
+        !isChange && reasons.length ? h("p", { class: "meta" }, "Why review: " + reasons.join("; ")) : null,
         h("div", { class: "pf" }, pf),
         ed.el,
         notes,
@@ -239,20 +248,21 @@
         $("#st").textContent = "";
         return LBCMS[tab](cb, $("#st"));
       }
+      var d = data;
       $("#tp").classList.toggle("on", tab === "plans");
       $("#tc").classList.toggle("on", tab === "changes");
-      $("#tp").textContent = "New plans (" + data.items.length + ")";
-      $("#tc").textContent = "Change requests (" + data.changes.length + ")";
+      $("#tp").textContent = "New plans (" + d.items.length + ")";
+      $("#tc").textContent = "Change requests (" + d.changes.length + ")";
       var box = $("#list");
       box.replaceChildren();
       if (tab === "plans") {
-        $("#st").textContent = data.items.length ? "Oldest first." : "Nothing waiting.";
-        data.items.forEach(function(o) {
+        $("#st").textContent = d.items.length ? "Oldest first." : "Nothing waiting.";
+        d.items.forEach(function(o) {
           box.append(card(o, false, null, "", sub(o)));
         });
       } else {
-        $("#st").textContent = data.changes.length ? "Oldest first." : "No open requests.";
-        data.changes.forEach(function(c) {
+        $("#st").textContent = d.changes.length ? "Oldest first." : "No open requests.";
+        d.changes.forEach(function(c) {
           box.append(card(c.orders, true, c.id, c.message, c.created_at));
         });
       }

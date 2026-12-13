@@ -1,21 +1,29 @@
 "use strict";
 (() => {
+  // src/client/lib/dom.ts
+  function h(tag, attrs, ...kids) {
+    const e = document.createElement(tag);
+    const a = attrs || {};
+    for (const k in a) {
+      const v = a[k];
+      if (k === "class") e.className = v;
+      else if (typeof v === "function") e[k] = v;
+      else e.setAttribute(k, v);
+    }
+    const add = (c) => {
+      if (c == null || c === false) return;
+      if (Array.isArray(c)) {
+        c.forEach(add);
+        return;
+      }
+      e.append(typeof c === "object" ? c : document.createTextNode(String(c)));
+    };
+    kids.forEach(add);
+    return e;
+  }
+
   // src/client/mfa.ts
   (function() {
-    function h(tag, attrs, ..._kids) {
-      var e = document.createElement(tag);
-      for (var k in attrs || {}) {
-        if (k === "class") e.className = attrs[k];
-        else if (k.slice(0, 2) === "on") e[k] = attrs[k];
-        else e.setAttribute(k, attrs[k]);
-      }
-      for (var i = 2; i < arguments.length; i++) {
-        var c = arguments[i];
-        if (c == null || c === false) continue;
-        e.append(c.nodeType ? c : document.createTextNode(c));
-      }
-      return e;
-    }
     function verify(factorId, code) {
       return LBAuth.gotrue("factors/" + factorId + "/challenge", "POST", {}).then(function(c) {
         if (!c.ok) return { error: "Could not start the check. Try again." };

@@ -1,5 +1,12 @@
 "use strict";
 (() => {
+  // src/client/lib/dom.ts
+  function need(sel, root) {
+    const el = (root || document).querySelector(sel);
+    if (!el) throw new Error("Missing element: " + sel);
+    return el;
+  }
+
   // src/client/notice.ts
   (function() {
     try {
@@ -12,7 +19,7 @@
     b.setAttribute("role", "region");
     b.setAttribute("aria-label", "Storage notice");
     b.innerHTML = '<p>We save your draft answers in this browser so you do not lose them. No ads, no tracking. <a href="/privacy.html">Details</a></p><button type="button">Got it</button>';
-    b.querySelector("button").onclick = function() {
+    need("button", b).onclick = function() {
       try {
         localStorage.setItem("lb-notice", "1");
       } catch (e) {
@@ -22,8 +29,9 @@
     document.body.append(b);
   })();
   (function() {
-    const h = document.querySelector("header.pill");
-    if (!h || h.querySelector(".burger")) return;
+    const hp = document.querySelector("header.pill");
+    if (!hp || hp.querySelector(".burger")) return;
+    const h = hp;
     const nav = h.querySelector("nav"), lang = h.querySelector(".lang"), cta = h.querySelector("a.btn");
     const b = document.createElement("button");
     b.type = "button";
@@ -36,12 +44,12 @@
       const c = document.createElement("a");
       c.className = "menucta";
       c.href = cta.getAttribute("href");
-      c.textContent = cta.textContent.trim();
+      c.textContent = (cta.textContent || "").trim();
       nav.append(c);
     }
     const set = (o) => {
       h.classList.toggle("open", o);
-      b.setAttribute("aria-expanded", o);
+      b.setAttribute("aria-expanded", String(o));
     };
     b.addEventListener("click", () => set(!h.classList.contains("open")));
     document.addEventListener("keydown", (e) => {

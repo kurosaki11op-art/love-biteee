@@ -164,13 +164,13 @@ export {};
     "Eat well, the Indian way": "இந்திய முறையில் நன்றாகச் சாப்பிடுங்கள்",
   };
   const SEL = 'h1,h2,h3,h4,p,li,summary,a,button,.gt,.gs,span,small,b,em,div.dur,div.pr';
-  const orig = new WeakMap();
-  const apply = lang => {
+  const orig = new WeakMap<Element, string>();
+  const apply = (lang: string) => {
     document.querySelectorAll(SEL).forEach(e => {
       if (e.children.length && !e.matches('a,button,li,p,summary,h1,h2,h3,span,b')) return;
       if (e.children.length) { if ([...e.children].some(c => !/^(I|BR)$/.test(c.tagName))) return; }
-      if (!orig.has(e)) orig.set(e, e.textContent.trim());
-      const en = orig.get(e);
+      if (!orig.has(e)) orig.set(e, (e.textContent || '').trim());
+      const en = orig.get(e) as string;
       if (TA[en]) e.textContent = lang === 'ta' ? TA[en] : en;
     });
     document.documentElement.lang = lang;

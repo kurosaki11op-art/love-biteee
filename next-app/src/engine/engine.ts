@@ -45,7 +45,7 @@ let capScale = 1;
 function bmi(w: number, h: number) { return w / Math.pow(h / 100, 2); }
 function bmr(sex: string, w: number, h: number, a: number) { return 10 * w + 6.25 * h - 5 * a + (sex === 'male' ? 5 : -161); }
 
-function targets(p: Profile) {
+function targets(p: Pick<Profile, 'age' | 'sex' | 'height' | 'weight' | 'goal' | 'activity'>) {
   const b = bmr(p.sex, p.weight, p.height, p.age);
   const maintenance = Math.round(b * ACT[p.activity] / 10) * 10;
   const floor = p.sex === 'male' ? 1500 : 1200;

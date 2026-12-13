@@ -1,21 +1,26 @@
 "use strict";
 (() => {
+  // src/client/lib/dom.ts
+  function qa(sel, root) {
+    return Array.from((root || document).querySelectorAll(sel));
+  }
+
   // src/client/pages.ts
   (function() {
     "use strict";
-    const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
-    const pill = document.getElementById("pill");
-    if (pill) {
+    const pe = document.getElementById("pill");
+    if (pe) {
+      const pill = pe;
       const f = () => pill.classList.toggle("sc", scrollY > 40);
       addEventListener("scroll", f, { passive: true });
       f();
     }
-    $$("details").forEach((d) => d.addEventListener("toggle", () => {
-      if (d.open) $$("details").forEach((o) => {
+    qa("details").forEach((d) => d.addEventListener("toggle", () => {
+      if (d.open) qa("details").forEach((o) => {
         if (o !== d) o.open = false;
       });
     }));
-    const links = $$(".fs"), secs = $$(".fsec");
+    const links = qa(".fs"), secs = qa(".fsec");
     if (links.length && "IntersectionObserver" in window) {
       const io = new IntersectionObserver((es) => es.forEach((e) => {
         if (e.isIntersecting) {
@@ -26,9 +31,9 @@
     }
   })();
   (function() {
-    const tl = document.getElementById("tl");
-    const $$ = (s) => Array.from(document.querySelectorAll(s));
-    if (tl) {
+    const tle = document.getElementById("tl");
+    if (tle) {
+      const tl = tle;
       const upd = () => {
         const r = tl.getBoundingClientRect();
         tl.style.setProperty("--p", Math.max(0, Math.min(1, (innerHeight * 0.7 - r.top) / r.height)).toFixed(3));
@@ -43,7 +48,7 @@
           io.unobserve(e.target);
         }
       }), { threshold: 0.2 });
-      $$(".st1").forEach((e) => io.observe(e));
-    } else $$(".st1").forEach((e) => e.classList.add("in"));
+      qa(".st1").forEach((e) => io.observe(e));
+    } else qa(".st1").forEach((e) => e.classList.add("in"));
   })();
 })();

@@ -1,10 +1,21 @@
 "use strict";
 (() => {
+  // src/client/lib/dom.ts
+  function q(sel, root) {
+    return (root || document).querySelector(sel);
+  }
+  function need(sel, root) {
+    const el = (root || document).querySelector(sel);
+    if (!el) throw new Error("Missing element: " + sel);
+    return el;
+  }
+  function qa(sel, root) {
+    return Array.from((root || document).querySelectorAll(sel));
+  }
+
   // src/client/app.ts
   (function() {
     "use strict";
-    const $ = (s, r) => (r || document).querySelector(s);
-    const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
     const LB = window.LB;
     const PLANS = {
       plan: { name: "Love biteee plan", price: 911, days: 7, review: true }
@@ -21,15 +32,18 @@
     const HEALTH = ["Diabetes", "Thyroid condition", "PCOS or PCOD", "Heart or blood pressure", "Kidney condition", "Pregnant or breastfeeding", "Eating disorder history"];
     const GOAL_TXT = { loss: "lose weight", maintain: "maintain weight", gain: "gain weight", muscle: "build muscle" };
     function h(tag, attrs, ...kids) {
-      const e = document.createElement(tag);
-      for (const k in attrs || {}) {
-        if (k === "class") e.className = attrs[k];
-        else if (k.startsWith("on")) e.addEventListener(k.slice(2), attrs[k]);
-        else if (attrs[k] !== false && attrs[k] != null) e.setAttribute(k, attrs[k] === true ? "" : attrs[k]);
+      const e = document.createElement(tag), a = attrs || {};
+      for (const k in a) {
+        const v = a[k];
+        if (k === "class") e.className = String(v);
+        else if (typeof v === "function") e.addEventListener(k.slice(2), v);
+        else if (v !== false && v != null) e.setAttribute(k, v === true ? "" : String(v));
       }
-      kids.flat().forEach((c) => {
-        if (c != null) e.append(c.nodeType ? c : document.createTextNode(String(c)));
-      });
+      const add = (c) => {
+        if (Array.isArray(c)) c.forEach(add);
+        else if (c != null) e.append(typeof c === "object" ? c : document.createTextNode(String(c)));
+      };
+      kids.forEach(add);
       return e;
     }
     const inr = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
@@ -94,19 +108,19 @@
     };
     const EN = {};
     function applyLang(lang) {
-      $$("[data-i18n]").forEach((e) => {
+      qa("[data-i18n]").forEach((e) => {
         const k = e.dataset.i18n;
-        if (!(k in EN)) EN[k] = e.textContent;
+        if (!(k in EN)) EN[k] = e.textContent || "";
         e.textContent = lang === "ta" && TA[k] ? TA[k] : EN[k];
       });
-      $$("[data-i18n-html]").forEach((e) => {
+      qa("[data-i18n-html]").forEach((e) => {
         const k = e.dataset.i18nHtml;
         if (!(k in EN)) EN[k] = e.innerHTML;
         e.innerHTML = lang === "ta" && TA[k] ? TA[k] : EN[k];
       });
       document.documentElement.lang = lang;
-      $("#l-en").setAttribute("aria-pressed", lang === "en");
-      $("#l-ta").setAttribute("aria-pressed", lang === "ta");
+      need("#l-en").setAttribute("aria-pressed", String(lang === "en"));
+      need("#l-ta").setAttribute("aria-pressed", String(lang === "ta"));
       state.lang = lang;
       try {
         localStorage.setItem("lb-lang", lang);
@@ -116,25 +130,25 @@
     }
     const state = { step: 1, lang: "en", prefPlan: null, profile: null, assess: null, plan: null, planKey: null, picks: /* @__PURE__ */ new Set(), tips: null, ai: false };
     if (!document.getElementById("wiz")) {
-      $("#l-en").addEventListener("click", () => applyLang("en"));
-      $("#l-ta").addEventListener("click", () => applyLang("ta"));
+      need("#l-en").addEventListener("click", () => applyLang("en"));
+      need("#l-ta").addEventListener("click", () => applyLang("ta"));
       return;
     }
     function chipGroup(id, items, warn) {
-      const box = $(id);
+      const box = need(id);
       items.forEach((t) => box.append(h("label", { class: "chip" + (warn ? " warn" : "") }, h("input", { type: "checkbox", value: t, onchange: updateNudge }), h("span", {}, t))));
     }
     chipGroup("#allergies", ALLERGIES, true);
     chipGroup("#health", HEALTH, true);
     function checked(id) {
-      return $$("input:checked", $(id)).map((i) => i.value);
+      return qa("input:checked", need(id)).map((i) => i.value);
     }
     function updateNudge() {
-      $("#nudge").hidden = !(checked("#allergies").length || checked("#health").length);
+      need("#nudge").hidden = !(checked("#allergies").length || checked("#health").length);
     }
-    const val = (id) => $(id).value.trim();
+    const val = (id) => need(id).value.trim();
     const radio = (n) => {
-      const e = $("input[name=" + n + "]:checked");
+      const e = q("input[name=" + n + "]:checked");
       return e ? e.value : "";
     };
     function readProfile() {
@@ -157,9 +171,9 @@
       };
     }
     function setErr(key, msg) {
-      const el = $(".err[data-for=" + key + "]");
+      const el = q(".err[data-for=" + key + "]");
       if (el) el.textContent = msg || "";
-      const inp = $("#" + key);
+      const inp = q("#" + key);
       if (inp) inp.classList.toggle("bad", !!msg);
       return !msg;
     }
@@ -194,7 +208,7 @@
         ["Protein", [...R.pplant, ...R.pnv, ...R.bprot, ...R.sprot]],
         ["Vegetables and fruit", [...R.veg, ...R.fruit]]
       ];
-      const box = $("#picker");
+      const box = need("#picker");
       box.replaceChildren();
       const keep = new Set([...state.picks].filter((id) => ok.has(id)));
       state.picks = keep;
@@ -216,8 +230,8 @@
         const g = h("div", { class: "grp" }, h("span", { class: "lbl" }, title), wrap);
         if (uniq.length > 10) {
           const b = h("button", { type: "button", class: "more", onclick: () => {
-            const hid = $$("[data-extra]", wrap)[0].hidden;
-            $$("[data-extra]", wrap).forEach((c) => c.hidden = !hid);
+            const hid = qa("[data-extra]", wrap)[0].hidden;
+            qa("[data-extra]", wrap).forEach((c) => c.hidden = !hid);
             b.textContent = hid ? "Show fewer" : "Show more";
           } }, "Show more");
           g.append(b);
@@ -228,7 +242,7 @@
     }
     function pickCount() {
       const n = state.picks.size;
-      $("#pickcount").textContent = n ? n + " picked. We will use these first." : "Nothing picked yet. You can skip and we will choose for you.";
+      need("#pickcount").textContent = n ? n + " picked. We will use these first." : "Nothing picked yet. You can skip and we will choose for you.";
     }
     function ringSVG(t, size) {
       const C = 2 * Math.PI * 24;
@@ -238,8 +252,8 @@
       const NS = "http://www.w3.org/2000/svg";
       const svg = document.createElementNS(NS, "svg");
       svg.setAttribute("viewBox", "0 0 64 64");
-      svg.setAttribute("width", size);
-      svg.setAttribute("height", size);
+      svg.setAttribute("width", String(size));
+      svg.setAttribute("height", String(size));
       svg.setAttribute("aria-hidden", "true");
       const g = document.createElementNS(NS, "g");
       g.setAttribute("fill", "none");
@@ -267,7 +281,7 @@
       const a = LB.assess(p);
       state.assess = a;
       const t = LB.targets(p);
-      const box = $("#result");
+      const box = need("#result");
       box.replaceChildren();
       const stat = h(
         "div",
@@ -295,10 +309,10 @@
       renderPackages();
     }
     function renderPackages() {
-      const a = state.assess, box = $("#pk");
+      const a = state.assess, box = need("#pk");
       box.replaceChildren();
       if (a.blocked) {
-        $("#next").hidden = true;
+        need("#next").hidden = true;
         return;
       }
       state.planKey = "plan";
@@ -324,73 +338,73 @@
     }
     function show(step, quiet) {
       state.step = step;
-      $$(".step").forEach((s) => s.hidden = +s.dataset.step !== step);
-      $$(".prog i").forEach((b, i) => b.classList.toggle("on", i < step));
-      $("#stepno").textContent = "Step " + step + " of 5";
-      $("#back").hidden = step === 1;
-      $("#next").hidden = false;
-      $("#next").textContent = step === 5 ? "Pay and send for review" : step === 4 ? "See my numbers" : "Continue";
+      qa(".step").forEach((s) => s.hidden = +s.dataset.step !== step);
+      qa(".prog i").forEach((b, i) => b.classList.toggle("on", i < step));
+      need("#stepno").textContent = "Step " + step + " of 5";
+      need("#back").hidden = step === 1;
+      need("#next").hidden = false;
+      need("#next").textContent = step === 5 ? "Pay and send for review" : step === 4 ? "See my numbers" : "Continue";
       if (step === 4) renderPicker();
       if (step === 5) renderResult();
       if (quiet) return;
-      const top = $("#wiz").getBoundingClientRect().top + window.scrollY - 90;
+      const top = need("#wiz").getBoundingClientRect().top + window.scrollY - 90;
       window.scrollTo({ top, behavior: "smooth" });
     }
-    $("#next").addEventListener("click", () => {
+    need("#next").addEventListener("click", () => {
       if (state.step < 5) {
         if (validate(state.step)) show(state.step + 1);
         return;
       }
-      if (!$("#consent").checked) {
-        const e = $(".err[data-for=consent]");
+      if (!need("#consent").checked) {
+        const e = need(".err[data-for=consent]");
         e.textContent = "Please accept to continue";
         return;
       }
-      $(".err[data-for=consent]").textContent = "";
+      need(".err[data-for=consent]").textContent = "";
       openPay();
     });
-    $("#back").addEventListener("click", () => show(state.step - 1));
-    $$("[data-pick]").forEach((a) => a.addEventListener("click", () => {
+    need("#back").addEventListener("click", () => show(state.step - 1));
+    qa("[data-pick]").forEach((a) => a.addEventListener("click", () => {
       state.prefPlan = a.dataset.pick;
     }));
-    $$("#wiz input,#wiz select").forEach((i) => i.addEventListener("input", () => {
+    qa("#wiz input,#wiz select").forEach((i) => i.addEventListener("input", () => {
       if (i.classList.contains("bad")) i.classList.remove("bad");
     }));
     function openPay() {
       const pl = PLANS[state.planKey];
-      $("#pay-plan").textContent = pl.name + ", " + pl.days + "-day menu";
-      $("#pay-amt").textContent = inr(pl.price);
-      $("#pay-mail").textContent = window.LBAuth && LBAuth.email() || state.profile.email;
-      $("#pay").hidden = false;
-      $("#pay-ok").focus();
+      need("#pay-plan").textContent = pl.name + ", " + pl.days + "-day menu";
+      need("#pay-amt").textContent = inr(pl.price);
+      need("#pay-mail").textContent = window.LBAuth && LBAuth.email() || state.profile.email;
+      need("#pay").hidden = false;
+      need("#pay-ok").focus();
       const mode = (k) => {
         const t = !k ? "demo" : /^rzp_test/.test(k) ? "test" : "live";
-        $("#pay-badge").hidden = t === "live";
-        $("#pay-badge").textContent = t === "demo" ? "DEMO PAYMENT" : "TEST MODE";
-        $("#pay-ok").textContent = t === "demo" ? "Continue (demo)" : "Pay now";
-        $("#pay-note").textContent = t === "demo" ? "Demo mode: no payment is taken and nothing is sent." : t === "test" ? "Test mode: no real money is taken. Use the test options in the payment window." : "Pay securely with UPI, card or netbanking. Your plan is sent to the email below.";
+        need("#pay-badge").hidden = t === "live";
+        need("#pay-badge").textContent = t === "demo" ? "DEMO PAYMENT" : "TEST MODE";
+        need("#pay-ok").textContent = t === "demo" ? "Continue (demo)" : "Pay now";
+        need("#pay-note").textContent = t === "demo" ? "Demo mode: no payment is taken and nothing is sent." : t === "test" ? "Test mode: no real money is taken. Use the test options in the payment window." : "Pay securely with UPI, card or netbanking. Your plan is sent to the email below.";
       };
       mode("");
       state.ts = "";
-      $("#pay-ok").disabled = true;
-      LBTurnstile.mount($("#pay-ts"), (tok) => {
+      need("#pay-ok").disabled = true;
+      LBTurnstile.mount(need("#pay-ts"), (tok) => {
         state.ts = tok;
-        $("#pay-ok").disabled = tok === null || paying;
+        need("#pay-ok").disabled = tok === null || paying;
       }).then((t) => {
         state.tsw = t;
       });
       fetch("/api/config").then((r) => r.json()).then((c) => mode(c.razorpayKeyId)).catch(() => {
       });
     }
-    $("#pay-cancel").addEventListener("click", () => {
-      $("#pay").hidden = true;
-      $("#pay-auth").hidden = true;
-      $("#pay-ok").hidden = false;
+    need("#pay-cancel").addEventListener("click", () => {
+      need("#pay").hidden = true;
+      need("#pay-auth").hidden = true;
+      need("#pay-ok").hidden = false;
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") $("#pay").hidden = true;
+      if (e.key === "Escape") need("#pay").hidden = true;
     });
-    const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduceMotion = "matchMedia" in window && matchMedia("(prefers-reduced-motion: reduce)").matches;
     function truck(btn) {
       const t0 = Date.now(), van = h("span", { class: "van", "aria-hidden": "true" });
       van.innerHTML = '<svg viewBox="0 0 64 30"><rect x="14" y="4" width="30" height="17" rx="2" fill="#FAF5E9"/><path d="M44 9h9l7 7v5H44z" fill="#C8A24A"/><rect x="2" y="12" width="9" height="9" rx="1" fill="#F2A33A"/><circle cx="22" cy="23" r="4" fill="#12281F"/><circle cx="52" cy="23" r="4" fill="#12281F"/></svg>';
@@ -413,42 +427,42 @@
       };
     }
     let paying = false;
-    function askAuth(c) {
-      const box = $("#pay-auth");
+    function askAuth() {
+      const box = need("#pay-auth");
       box.hidden = false;
-      $("#pay-ok").hidden = true;
-      const em = $("#pa-em");
+      need("#pay-ok").hidden = true;
+      const em = need("#pa-em");
       if (!em.value) em.value = state.profile.email || "";
-      $("#pa-go").onclick = async () => {
-        const err = $("#pa-err");
+      need("#pa-go").onclick = async () => {
+        const err = need("#pa-err");
         err.textContent = "";
-        const e = em.value.trim(), p = $("#pa-pw").value, up = $("#pa-up").checked;
+        const e = em.value.trim(), p = need("#pa-pw").value, up = need("#pa-up").checked;
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) || p.length < 8) {
           err.textContent = "Enter a valid email and a password of at least 8 characters.";
           return;
         }
-        $("#pa-go").disabled = true;
+        need("#pa-go").disabled = true;
         const r = await (up ? LBAuth.signUp(e, p) : LBAuth.signIn(e, p));
-        $("#pa-go").disabled = false;
+        need("#pa-go").disabled = false;
         if (r.error) {
           err.textContent = r.error;
           return;
         }
         if (r.confirm) {
           err.textContent = "Check your email and tap the confirm link, then come back and press Sign in.";
-          $("#pa-up").checked = false;
+          need("#pa-up").checked = false;
           return;
         }
         box.hidden = true;
-        $("#pay-ok").hidden = false;
-        $("#pay-mail").textContent = e;
-        $("#pay-ok").click();
+        need("#pay-ok").hidden = false;
+        need("#pay-mail").textContent = e;
+        need("#pay-ok").click();
       };
     }
-    $("#pay-ok").addEventListener("click", () => {
+    need("#pay-ok").addEventListener("click", () => {
       if (paying) return;
       LBAuth.cfg().then((c) => (c.supabaseUrl ? LBAuth.token() : Promise.resolve("")).then((tok) => {
-        if (c.supabaseUrl && !tok) return askAuth(c);
+        if (c.supabaseUrl && !tok) return askAuth();
         startPay(tok);
       }));
     });
@@ -467,26 +481,26 @@
     function startPay(tok) {
       if (paying) return;
       paying = true;
-      $("#pay-ok").disabled = true;
-      const tk = truck($("#pay-ok"));
+      need("#pay-ok").disabled = true;
+      const tk = truck(need("#pay-ok"));
       const done = () => {
         paying = false;
-        $("#pay-ok").disabled = false;
+        need("#pay-ok").disabled = false;
       };
       const go = () => {
-        $("#pay").hidden = true;
+        need("#pay").hidden = true;
         generate().finally(done);
       };
       const msgs = { network: "Connection lost. Nothing was charged. Check your internet and try again.", has_plan: "You already have a plan. Open your account to see it or ask for a change.", login: "Please sign in to continue.", slow_down: "Too many tries. Please wait a few minutes.", blocked: "Plans are for adults only.", captcha: "Please complete the check and try again." };
       const fail = (code) => {
         done();
         if (state.tsw) state.tsw.reset();
-        let e = $("#pay-err");
+        let e = q("#pay-err");
         if (!e) {
           e = h("p", { id: "pay-err", class: "err", role: "alert" });
-          $("#pay-ok").parentNode.before(e);
+          need("#pay-ok").parentNode.before(e);
         }
-        e.textContent = msgs[code] || "Something went wrong. Nothing was charged. Please try again.";
+        e.textContent = code && msgs[code] || "Something went wrong. Nothing was charged. Please try again.";
       };
       const p = state.profile;
       fetch("/api/order", { method: "POST", headers: { "content-type": "application/json", ...tok ? { authorization: "Bearer " + tok } : {} }, body: JSON.stringify({ profile: p, plan: state.planKey, consent: true, lang: state.lang, turnstile: state.ts }) }).then((r) => r.json().then((j) => ({ ok: r.ok, j }))).then(({ ok, j }) => {
@@ -517,7 +531,7 @@
         return tk.stop(true).then(go);
       });
     }
-    function fallbackTips(p, t) {
+    function fallbackTips(p) {
       const tips = [
         "Weigh cooked foods on a kitchen scale for the first week. After that you will judge portions by eye.",
         "Spread protein across the day instead of eating it all at one meal. It is easier and often cheaper.",
@@ -527,32 +541,33 @@
       return tips;
     }
     async function generate() {
-      const sec = $("#plan-sec"), view = $("#planview");
+      const sec = need("#plan-sec"), view = need("#planview");
       const p = state.profile, pl = PLANS[state.planKey];
-      $("#build").hidden = true;
+      need("#build").hidden = true;
       sec.hidden = false;
       view.replaceChildren(h("h2", {}, "Preparing your plan…"), h("p", { class: "fine" }, "Checking your numbers, foods and allergies."), h("div", { class: "skel" }, h("i"), h("i"), h("i"), h("i")));
       sec.scrollIntoView({ behavior: "smooth", block: "start" });
       const t0 = Date.now();
-      state.plan = LB.build(p, pl.days);
-      state.tips = fallbackTips(p, state.plan.targets);
+      const plan = state.plan = LB.build(p, pl.days);
+      state.tips = fallbackTips(p);
       state.ai = false;
       try {
-        const payload = { lang: state.lang, goal: GOAL_TXT[p.goal], diet: p.diet, days: state.plan.days.map((d) => d.meals.map((m) => m.items.map((i) => LB.short(i.name)))) };
+        const payload = { lang: state.lang, goal: GOAL_TXT[p.goal], diet: p.diet, days: plan.days.map((d) => d.meals.map((m) => m.items.map((i) => LB.short(i.name)))) };
         const ctl = new AbortController();
         const to = setTimeout(() => ctl.abort(), 12e3);
         const r = await fetch("/api/plan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload), signal: ctl.signal });
         clearTimeout(to);
         if (r.ok) {
           const j = await r.json();
-          if (Array.isArray(j.days) && j.days.length === state.plan.days.length) {
+          const jd = j.days;
+          if (Array.isArray(jd) && jd.length === plan.days.length) {
             let good = true;
-            j.days.forEach((names, di) => {
-              if (!Array.isArray(names) || names.length !== state.plan.days[di].meals.length) good = false;
+            jd.forEach((names, di) => {
+              if (!Array.isArray(names) || names.length !== plan.days[di].meals.length) good = false;
             });
             if (good) {
-              j.days.forEach((names, di) => names.forEach((n, mi) => {
-                if (typeof n === "string" && n.trim()) state.plan.days[di].meals[mi].name = n.trim().slice(0, 80);
+              jd.forEach((names, di) => names.forEach((n, mi) => {
+                if (typeof n === "string" && n.trim()) plan.days[di].meals[mi].name = n.trim().slice(0, 80);
               }));
               state.ai = true;
             }
@@ -566,12 +581,12 @@
       renderPlan();
     }
     async function savePdf(btn) {
-      const p = state.profile, pl = PLANS[state.planKey], t = state.plan.targets;
+      const p = state.profile, pl = PLANS[state.planKey], plan = state.plan, t = plan.targets;
       const label = btn.textContent;
       btn.disabled = true;
       btn.textContent = "Preparing PDF…";
       try {
-        const r = await fetch("/api/plan-pdf", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: p.name, planName: pl.name, days: state.plan.days, targets: { kcal: t.kcal, protein: t.protein, carbs: t.carbs, fat: t.fat }, tips: state.tips }) });
+        const r = await fetch("/api/plan-pdf", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: p.name, planName: pl.name, days: plan.days, targets: { kcal: t.kcal, protein: t.protein, carbs: t.carbs, fat: t.fat }, tips: state.tips }) });
         if (!r.ok) throw new Error("pdf " + r.status);
         const url = URL.createObjectURL(await r.blob());
         const a = document.createElement("a");
@@ -588,7 +603,7 @@
       btn.textContent = label;
     }
     function renderPlan() {
-      const view = $("#planview"), p = state.profile, pl = PLANS[state.planKey], plan = state.plan, t = plan.targets;
+      const view = need("#planview"), p = state.profile, pl = PLANS[state.planKey], plan = state.plan;
       const med = state.assess.tier === "review", review = true;
       view.replaceChildren();
       const first = p.name.split(" ")[0];
@@ -608,7 +623,7 @@
           localStorage.removeItem("lb-draft");
         } catch (e) {
         }
-        $("#plan-sec").scrollIntoView({ block: "start" });
+        need("#plan-sec").scrollIntoView({ block: "start" });
         return;
       }
       view.append(h(
@@ -633,12 +648,12 @@
         drawDay(blk, d, di);
       });
       function selectDay(di) {
-        $$("button", days).forEach((b, i) => b.setAttribute("aria-pressed", i === di));
+        qa("button", days).forEach((b, i) => b.setAttribute("aria-pressed", String(i === di)));
         blocks.forEach((b, i) => b.hidden = i !== di);
       }
       if (plan.days.length > 1) view.append(days);
       blocks.forEach((b) => view.append(b));
-      view.append(h("div", { class: "tips" }, h("h4", {}, "Tips for you"), h("ul", {}, state.tips.map((x) => h("li", {}, x)))));
+      view.append(h("div", { class: "tips" }, h("h4", {}, "Tips for you"), h("ul", {}, (state.tips || []).map((x) => h("li", {}, x)))));
       view.append(h(
         "div",
         { class: "acts" },
@@ -646,7 +661,7 @@
         h("button", { class: "linkbtn", type: "button", onclick: () => location.reload() }, "Start again")
       ));
       view.append(h("p", { class: "disc" }, "General guidance, not medical advice. Food values come from the ICMR-NIN IFCT 2017 where available and are estimates for prepared dishes; costs are indicative. Cooked foods are shown as cooked weight; meat and fish as raw weight."));
-      $("#plan-sec").scrollIntoView({ block: "start" });
+      need("#plan-sec").scrollIntoView({ block: "start" });
     }
     function drawDay(blk, d, di) {
       const p = state.profile, t = state.plan.targets, budget = p.budget;
@@ -684,32 +699,32 @@
         h("span", { style: "margin-left:auto;font-size:12px;color:#BFD0C5" }, "Target " + num(t.kcal) + " kcal, " + t.protein + " g protein")
       ));
     }
-    $$(".tile, .gl, .mega a[data-goal], .mega a[data-health]").forEach((t) => t.addEventListener("click", (e) => {
+    qa(".tile, .gl, .mega a[data-goal], .mega a[data-health]").forEach((t) => t.addEventListener("click", (e) => {
       const notes = [];
       if (t.dataset.goal) {
-        const r = $("input[name=goal][value=" + t.dataset.goal + "]");
+        const r = q("input[name=goal][value=" + t.dataset.goal + "]");
         if (r) {
           r.checked = true;
-          notes.push(($(".gt", t) || $("b", t) || t).textContent);
+          notes.push((q(".gt", t) || q("b", t) || t).textContent || "");
         }
       }
       if (t.dataset.health) {
-        const c = $$("#health input").find((i) => i.value === t.dataset.health);
+        const c = qa("#health input").find((i) => i.value === t.dataset.health);
         if (c) {
           c.checked = true;
           updateNudge();
           notes.push(t.dataset.health + ", which a doctor reviews");
         }
       }
-      const pn = $("#prenote");
+      const pn = need("#prenote");
       pn.textContent = "Pre-selected for you: " + notes.join("; ") + ". You can change it in the questionnaire.";
       pn.hidden = false;
       e.preventDefault();
       show(1, true);
-      $("#build").scrollIntoView({ behavior: "smooth", block: "start" });
+      need("#build").scrollIntoView({ behavior: "smooth", block: "start" });
     }));
-    $("#l-en").addEventListener("click", () => applyLang("en"));
-    $("#l-ta").addEventListener("click", () => applyLang("ta"));
+    need("#l-en").addEventListener("click", () => applyLang("en"));
+    need("#l-ta").addEventListener("click", () => applyLang("ta"));
     show(1, true);
     (function alreadyHavePlan() {
       if (!window.LBAuth || !LBAuth.email()) return;
@@ -725,12 +740,12 @@
             clearPending();
             return;
           }
-          $("#build").before(h("div", { class: "banner rev", role: "status", style: "margin:16px auto;max-width:720px" }, "We could not confirm your last payment yet. If money was taken, your plan will show in your account within a few minutes, so please do not pay again. ", h("a", { href: "account.html" }, "Open my account")));
+          need("#build").before(h("div", { class: "banner rev", role: "status", style: "margin:16px auto;max-width:720px" }, "We could not confirm your last payment yet. If money was taken, your plan will show in your account within a few minutes, so please do not pay again. ", h("a", { href: "account.html" }, "Open my account")));
           return;
         }
         clearPending();
         const ready = ["approved", "sent"].includes(o.status), med = o.tier === "review";
-        $("#build").hidden = true;
+        need("#build").hidden = true;
         const box = h("section", { class: "wz" }, h("div", { class: "wrap" }, h(
           "div",
           { class: "confirm" },
@@ -740,32 +755,32 @@
           h("p", { class: "fine" }, "You have already paid, so there is nothing more to pay. If something is not right, report it from your account."),
           h("div", { class: "acts" }, h("a", { class: "btn btn-p", href: "account.html" }, "Open my account"))
         )));
-        $("#build").before(box);
+        need("#build").before(box);
       }).catch(() => {
       });
     })();
     (function prefill() {
-      const q = new URLSearchParams(location.search), notes = [];
-      const g = q.get("goal"), hl = q.get("health"), pl = q.get("plan");
+      const qs = new URLSearchParams(location.search), notes = [];
+      const g = qs.get("goal"), hl = qs.get("health"), pl = qs.get("plan");
       if (g) {
-        const r = $('input[name=goal][value="' + g + '"]');
+        const r = q('input[name=goal][value="' + g + '"]');
         if (r) {
           r.checked = true;
           const lab = r.closest("label");
-          notes.push(($("b", lab) || lab).textContent);
+          notes.push((q("b", lab) || lab).textContent || "");
         }
       }
       if (hl) {
-        const c = $$("#health input").find((i) => i.value === hl);
+        const c = qa("#health input").find((i) => i.value === hl);
         if (c) {
           c.checked = true;
           updateNudge();
           notes.push(hl + ", which a doctor reviews");
         }
       }
-      if (PLANS[pl]) state.prefPlan = pl;
+      if (pl && pl in PLANS) state.prefPlan = pl;
       if (notes.length) {
-        const pn = $("#prenote");
+        const pn = need("#prenote");
         pn.textContent = "Pre-selected for you: " + notes.join("; ") + ". You can change it in the questionnaire.";
         pn.hidden = false;
       }

@@ -23,7 +23,8 @@
     }
     function mount(el, onToken) {
       return config().then(function(c) {
-        if (!c.turnstileSiteKey) {
+        var key = c.turnstileSiteKey;
+        if (!key) {
           onToken("");
           return { enabled: false, reset: function() {
           } };
@@ -31,7 +32,7 @@
         return script().then(function() {
           el.hidden = false;
           el.replaceChildren();
-          var id = window.turnstile.render(el, { sitekey: c.turnstileSiteKey, theme: "light", callback: onToken, "expired-callback": function() {
+          var id = window.turnstile.render(el, { sitekey: key, theme: "light", callback: onToken, "expired-callback": function() {
             onToken(null);
           }, "error-callback": function() {
             onToken(null);

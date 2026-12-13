@@ -1,12 +1,20 @@
 "use strict";
 (() => {
+  // src/client/lib/dom.ts
+  function need(sel, root) {
+    const el = (root || document).querySelector(sel);
+    if (!el) throw new Error("Missing element: " + sel);
+    return el;
+  }
+
   // src/client/data-request.ts
   (function() {
-    var f = document.getElementById("drform");
-    if (!f) return;
+    var form = document.getElementById("drform");
+    if (!form) return;
+    var f = form;
     var ts = document.createElement("div");
     ts.hidden = true;
-    f.querySelector("button[type=submit]").before(ts);
+    need("button[type=submit]", f).before(ts);
     var token = "", tsw = null;
     window.LBTurnstile && LBTurnstile.mount(ts, function(t) {
       token = t;

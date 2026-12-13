@@ -22,9 +22,9 @@
       return !!(j && j.access_token);
     }
     function call(c, path, body) {
-      return fetch(c.supabaseUrl + "/auth/v1/" + path, { method: "POST", headers: { apikey: c.anonKey, "content-type": "application/json" }, body: JSON.stringify(body) }).then(function(r) {
+      return fetch(c.supabaseUrl + "/auth/v1/" + path, { method: "POST", headers: { apikey: String(c.anonKey), "content-type": "application/json" }, body: JSON.stringify(body) }).then(function(r) {
         return r.json().then(function(j) {
-          return { ok: r.ok, j };
+          return { ok: r.ok, status: r.status, j };
         });
       });
     }
@@ -32,11 +32,12 @@
       cfg,
       email: function() {
         var s = load();
-        return s && s.email;
+        return s ? s.email : void 0;
       },
       token: function() {
-        var s = load();
-        if (!s) return Promise.resolve("");
+        var st = load();
+        if (!st) return Promise.resolve("");
+        const s = st;
         if (Date.now() < s.expires_at) return Promise.resolve(s.access_token);
         return cfg().then(function(c) {
           return call(c, "token?grant_type=refresh_token", { refresh_token: s.refresh_token });
@@ -80,7 +81,7 @@
         var type = q.get("type") || "recovery", j = { access_token: q.get("access_token"), refresh_token: q.get("refresh_token"), expires_in: +q.get("expires_in") || 3600 };
         history.replaceState(null, "", location.pathname);
         return cfg().then(function(c) {
-          return fetch(c.supabaseUrl + "/auth/v1/user", { headers: { apikey: c.anonKey, authorization: "Bearer " + j.access_token } });
+          return fetch(c.supabaseUrl + "/auth/v1/user", { headers: { apikey: String(c.anonKey), authorization: "Bearer " + j.access_token } });
         }).then(function(r) {
           return r.json();
         }).then(function(u) {
@@ -94,7 +95,7 @@
       setPassword: function(pw) {
         return A.token().then(function(t) {
           return cfg().then(function(c) {
-            return fetch(c.supabaseUrl + "/auth/v1/user", { method: "PUT", headers: { apikey: c.anonKey, authorization: "Bearer " + t, "content-type": "application/json" }, body: JSON.stringify({ password: pw }) });
+            return fetch(c.supabaseUrl + "/auth/v1/user", { method: "PUT", headers: { apikey: String(c.anonKey), authorization: "Bearer " + t, "content-type": "application/json" }, body: JSON.stringify({ password: pw }) });
           });
         }).then(function(r) {
           return r.json().then(function(j) {
@@ -109,7 +110,7 @@
       gotrue: function(path, method, body) {
         return A.token().then(function(t) {
           return cfg().then(function(c) {
-            var o = { method: method || "GET", headers: { apikey: c.anonKey, authorization: "Bearer " + t, "content-type": "application/json" } };
+            var o = { method: method || "GET", headers: { apikey: String(c.anonKey), authorization: "Bearer " + t, "content-type": "application/json" } };
             if (body) o.body = JSON.stringify(body);
             return fetch(c.supabaseUrl + "/auth/v1/" + path, o).then(function(r) {
               return r.text().then(function(x) {
@@ -129,10 +130,10 @@
       },
       api: function(path, body) {
         return A.token().then(function(t) {
-          var o = { headers: { authorization: "Bearer " + t } };
+          var headers = { authorization: "Bearer " + t }, o = { headers };
           if (body) {
             o.method = "POST";
-            o.headers["content-type"] = "application/json";
+            headers["content-type"] = "application/json";
             o.body = JSON.stringify(body);
           }
           return fetch(path, o).then(function(r) {
