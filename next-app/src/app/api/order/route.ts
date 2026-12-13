@@ -2,7 +2,7 @@
 import { json, sameOrigin, clientIp, turnstileOk, fetchT } from '@/lib/util';
 import { sb, allow, authUser, type Row } from '@/lib/sb';
 import { PLANS } from '@/engine/plans';
-import { validateProfile, createOrder, finalizeOrder, reconcileUser, type ValidProfile } from '@/lib/pipeline';
+import { validateProfile, createOrder, finalizeOrder, reconcileUser, reuseDraft, closeStaleDrafts, type ValidProfile } from '@/lib/pipeline';
 import type { Env } from '@/lib/env';
 import { route, notAllowed } from '@/lib/route';
 
@@ -22,8 +22,17 @@ async function post(request: Request, env: Env): Promise<Response> {
   if (!(await turnstileOk(env, b.turnstile, ip))) return json({ error: 'captcha' }, 400);
   const v = validateProfile({ ...(b.profile || {}), email: user.email }); if (v.error) return json({ error: v.error }, 400);
   const planKey = String(b.plan || '');
+  try { await closeStaleDrafts(db, user.id); } catch { /* never block */ }
+  // Already started paying? Hand back the same payment instead of opening a second one.
+  if (env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET) {
+    try { const d = await reuseDraft(env, db, v.p as ValidProfile, planKey, user.id); if (d) return json({ mode: 'live', orderId: d.id, keyId: env.RAZORPAY_KEY_ID, razorpayOrderId: d.razorpay_order_id, amount: d.amount_inr * 100, tier: d.tier }); } catch { /* fall through and make a new order */ }
+  }
   let made;
-  try { made = await createOrder(env, db, v.p as ValidProfile, planKey, user.id); } catch (e) { return json({ error: 'server' }, 500); }
+  try { made = await createOrder(env, db, v.p as ValidProfile, planKey, user.id); } catch (e) {
+    // Two requests at once: the database allows only one unpaid order per member. Use the one that won.
+    try { const d = await reuseDraft(env, db, v.p as ValidProfile, planKey, user.id); if (d && env.RAZORPAY_KEY_ID) return json({ mode: 'live', orderId: d.id, keyId: env.RAZORPAY_KEY_ID, razorpayOrderId: d.razorpay_order_id, amount: d.amount_inr * 100, tier: d.tier }); } catch { /* fall through */ }
+    return json({ error: 'busy' }, 409);
+  }
   if (made.error) return json({ error: made.error, reasons: made.reasons }, made.error === 'needs_plus' ? 409 : 400);
   const order = made.order, plan = PLANS[planKey];
 

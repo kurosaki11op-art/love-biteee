@@ -217,7 +217,7 @@ type OrderReply = { mode?: string; orderId?: string; keyId?: string; razorpayOrd
     } else if (a.tier === 'review') {
       box.append(h('div', { class: 'banner rev' }, h('b', {}, 'A doctor will review your plan. '), 'Because of: ' + a.reasons.join(', ') + '. A doctor reviews it before it is sent. This takes 24 to 48 hours.'));
     } else {
-      box.append(h('div', { class: 'banner ok' }, h('b', {}, 'Good to go. '), 'Our team reviews your plan before it is sent. This takes 6 to 12 hours.'));
+      box.append(h('div', { class: 'banner ok' }, h('b', {}, 'Good to go. '), 'Your plan is prepared and safety-checked automatically, and emailed to you within minutes.'));
     }
     renderPackages();
   }
@@ -246,7 +246,7 @@ type OrderReply = { mode?: string; orderId?: string; keyId?: string; razorpayOrd
     $('#stepno').textContent = 'Step ' + step + ' of 5';
     $('#back').hidden = step === 1;
     $('#next').hidden = false;
-    $('#next').textContent = step === 5 ? 'Pay and send for review' : step === 4 ? 'See my numbers' : 'Continue';
+    $('#next').textContent = step === 5 ? (state.assess && state.assess.tier === 'review' ? 'Pay and send to the doctor' : 'Pay and get my plan') : step === 4 ? 'See my numbers' : 'Continue';
     if (step === 4) renderPicker();
     if (step === 5) renderResult();
     if (quiet) return;
@@ -326,7 +326,7 @@ type OrderReply = { mode?: string; orderId?: string; keyId?: string; razorpayOrd
     const tk = truck($('#pay-ok'));
     const done = () => { paying = false; $<HTMLButtonElement>('#pay-ok').disabled = false; };
     const go = () => { $('#pay').hidden = true; generate().finally(done); };
-    const msgs: Record<string, string> = { network: 'Connection lost. Nothing was charged. Check your internet and try again.', has_plan: 'You already have a plan. Open your account to see it or ask for a change.', login: 'Please sign in to continue.', slow_down: 'Too many tries. Please wait a few minutes.', blocked: 'Plans are for adults only.', captcha: 'Please complete the check and try again.' };
+    const msgs: Record<string, string> = { network: 'Connection lost. Nothing was charged. Check your internet and try again.', busy: 'We are already setting up your payment. Wait a few seconds and press Pay again. You will not be charged twice.', has_plan: 'You already have a plan. Open your account to see it or ask for a change.', login: 'Please sign in to continue.', slow_down: 'Too many tries. Please wait a few minutes.', blocked: 'Plans are for adults only.', captcha: 'Please complete the check and try again.' };
     const fail = (code?: string) => { done(); if (state.tsw) state.tsw.reset(); let e = q('#pay-err'); if (!e) { e = h('p', { id: 'pay-err', class: 'err', role: 'alert' }); ($('#pay-ok').parentNode as Element).before(e); } e.textContent = (code && msgs[code]) || 'Something went wrong. Nothing was charged. Please try again.'; };
     const p = state.profile!;
     fetch('/api/order', { method: 'POST', headers: { 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify({ profile: p, plan: state.planKey, consent: true, lang: state.lang, turnstile: state.ts }) })

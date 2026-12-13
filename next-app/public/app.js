@@ -304,7 +304,7 @@
       } else if (a.tier === "review") {
         box.append(h("div", { class: "banner rev" }, h("b", {}, "A doctor will review your plan. "), "Because of: " + a.reasons.join(", ") + ". A doctor reviews it before it is sent. This takes 24 to 48 hours."));
       } else {
-        box.append(h("div", { class: "banner ok" }, h("b", {}, "Good to go. "), "Our team reviews your plan before it is sent. This takes 6 to 12 hours."));
+        box.append(h("div", { class: "banner ok" }, h("b", {}, "Good to go. "), "Your plan is prepared and safety-checked automatically, and emailed to you within minutes."));
       }
       renderPackages();
     }
@@ -343,7 +343,7 @@
       need("#stepno").textContent = "Step " + step + " of 5";
       need("#back").hidden = step === 1;
       need("#next").hidden = false;
-      need("#next").textContent = step === 5 ? "Pay and send for review" : step === 4 ? "See my numbers" : "Continue";
+      need("#next").textContent = step === 5 ? state.assess && state.assess.tier === "review" ? "Pay and send to the doctor" : "Pay and get my plan" : step === 4 ? "See my numbers" : "Continue";
       if (step === 4) renderPicker();
       if (step === 5) renderResult();
       if (quiet) return;
@@ -491,7 +491,7 @@
         need("#pay").hidden = true;
         generate().finally(done);
       };
-      const msgs = { network: "Connection lost. Nothing was charged. Check your internet and try again.", has_plan: "You already have a plan. Open your account to see it or ask for a change.", login: "Please sign in to continue.", slow_down: "Too many tries. Please wait a few minutes.", blocked: "Plans are for adults only.", captcha: "Please complete the check and try again." };
+      const msgs = { network: "Connection lost. Nothing was charged. Check your internet and try again.", busy: "We are already setting up your payment. Wait a few seconds and press Pay again. You will not be charged twice.", has_plan: "You already have a plan. Open your account to see it or ask for a change.", login: "Please sign in to continue.", slow_down: "Too many tries. Please wait a few minutes.", blocked: "Plans are for adults only.", captcha: "Please complete the check and try again." };
       const fail = (code) => {
         done();
         if (state.tsw) state.tsw.reset();

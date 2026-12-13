@@ -54,6 +54,27 @@ export async function createOrder(env: Env, db: Db, p: ValidProfile, planKey: st
   return { order, tier: a.tier, built, price };
 }
 
+// A member already has an unpaid order with a payment started: reuse it instead of making a second one that could also be paid.
+// The saved answers and plan are refreshed, because the person may have changed them. Returns null when there is nothing to reuse.
+// Unpaid drafts that can never be paid (the payment was never opened, or a day has passed) are closed so they do not block a new order.
+export async function closeStaleDrafts(db: Db, userId: string): Promise<void> {
+  const u = 'user_id=eq.' + encodeURIComponent(userId) + '&status=eq.draft&razorpay_payment_id=is.null';
+  await db.update('orders', u + '&razorpay_order_id=is.null&created_at=lt.' + new Date(Date.now() - 120000).toISOString(), { status: 'expired' });
+  await db.update('orders', u + '&created_at=lt.' + new Date(Date.now() - 24 * 3600000).toISOString(), { status: 'expired' });
+}
+export async function reuseDraft(env: Env, db: Db, p: ValidProfile, planKey: string, userId: string): Promise<Row | null> {
+  const since = new Date(Date.now() - 24 * 3600000).toISOString();
+  const rows = await db.select('orders', 'user_id=eq.' + encodeURIComponent(userId) + '&status=eq.draft&razorpay_order_id=not.is.null&created_at=gte.' + since + '&select=id,razorpay_order_id,amount_inr&order=created_at.desc&limit=1');
+  const d = rows && rows[0]; if (!d) return null;
+  const plan = PLANS[planKey]; if (!plan) return null;
+  const price = (await getPrices(env)).price;
+  if (d.amount_inr !== price) return null;                         // the price changed: start a fresh order
+  const a = LB.assess(p); if (a.blocked) return null;
+  const anon = { age: p.age, sex: p.sex, height: p.height, weight: p.weight, goal: p.goal, activity: p.activity, budget: p.budget, diet: p.diet, region: p.region, allergies: p.allergies, health: p.health, life: p.life };
+  await db.update('orders', 'id=eq.' + d.id + '&status=eq.draft', { tier: a.tier, reasons: a.reasons, profile: anon, plan_json: LB.build(p, plan.days) });
+  return { id: d.id, razorpay_order_id: d.razorpay_order_id, amount_inr: d.amount_inr, tier: a.tier };
+}
+
 // Called once payment is confirmed (webhook) or immediately in demo mode. Safe to call twice.
 // Safety net for a missed webhook or a dropped connection: ask Razorpay directly whether this order was paid, and finish it if so.
 export async function reconcileOrder(env: Env, db: Db, o: Row | null | undefined): Promise<string | null> {
