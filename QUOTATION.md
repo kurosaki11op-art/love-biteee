@@ -1,6 +1,6 @@
 # Quotation: Love biteee website, admin and doctor software
 
-**Fixed price: ₹20,000** (GST extra, if applicable). One price, no hourly charges.
+**Fixed price: ₹15,000** (GST extra, if applicable). One price, no hourly charges.
 
 ## What you get
 
@@ -76,8 +76,8 @@ Each is quoted as a fixed price before any work starts.
 
 ## Payment terms
 
-- 50% (₹10,000) to start.
-- 50% (₹10,000) on handover. Admin access and account ownership are handed over after the final payment.
+- 50% (₹7,500) to start.
+- 50% (₹7,500) on handover. Admin access and account ownership are handed over after the final payment.
 
 ## Running costs for the client (approximate, check each provider's current prices)
 
@@ -90,4 +90,4 @@ Each is quoted as a fixed price before any work starts.
 | Razorpay | about 2% plus GST per payment |
 | **Total at launch** | **about ₹2,500 to ₹3,000 a month, plus the domain and Razorpay's cut** |
 
-These are paid by the client directly to each provider. They are not part of the ₹20,000.
+These are paid by the client directly to each provider. They are not part of the ₹15,000.
