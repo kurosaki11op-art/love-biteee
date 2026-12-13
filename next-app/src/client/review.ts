@@ -96,7 +96,7 @@ type Tab = 'plans' | 'changes' | 'team' | 'privacy' | 'reviews' | 'website' | 'e
     if (tab === 'reviews' || tab === 'website' || tab === 'errors') { $('#tp').classList.remove('on'); $('#tc').classList.remove('on'); var cb = $('#list'); cb.replaceChildren(); $('#st').textContent = ''; return LBCMS[tab](cb, $('#st')); }
     var d = data!;
     $('#tp').classList.toggle('on', tab === 'plans'); $('#tc').classList.toggle('on', tab === 'changes');
-    $('#tp').textContent = 'New plans (' + d.items.length + ')'; $('#tc').textContent = 'Change requests (' + d.changes.length + ')';
+    $<HTMLElement>('#tp span').textContent = 'New plans (' + d.items.length + ')'; $<HTMLElement>('#tc span').textContent = 'Change requests (' + d.changes.length + ')';
     var box = $('#list'); box.replaceChildren();
     if (tab === 'plans') { $('#st').textContent = d.items.length ? 'Oldest first.' : 'Nothing waiting.'; d.items.forEach(function (o) { box.append(card(o, false, null, '', sub(o))); }); }
     else { $('#st').textContent = d.changes.length ? 'Oldest first.' : 'No open requests.'; d.changes.forEach(function (c) { box.append(card(c.orders, true, c.id, c.message, c.created_at)); }); }

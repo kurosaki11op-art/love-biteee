@@ -85,25 +85,56 @@
         boot();
       });
     });
-    $("#out").onclick = function() {
+    $("#out").onclick = $("#out2").onclick = function() {
       LBAuth.signOut();
       location.reload();
     };
     function dueText(o) {
       return o.tier === "review" ? "A doctor and our team are reviewing your plan. Expected 24 to 48 hours after payment." : "Our team is reviewing your plan. Expected 6 to 12 hours after payment.";
     }
+    var VIEWS = ["home", "plan", "acct", "help"];
+    function showView(v) {
+      VIEWS.forEach(function(k) {
+        $("#v-" + k).hidden = k !== v;
+      });
+      document.querySelectorAll(".snav button").forEach(function(b) {
+        var on = b.dataset.view === v;
+        b.classList.toggle("on", on);
+        if (on) b.setAttribute("aria-current", "true");
+        else b.removeAttribute("aria-current");
+      });
+      window.scrollTo(0, 0);
+    }
+    document.querySelectorAll(".snav button").forEach(function(b) {
+      b.addEventListener("click", function() {
+        showView(b.dataset.view || "home");
+      });
+    });
+    var sub = function(title, text) {
+      return h("div", { class: "topbar" }, h("div", {}, h("h1", {}, title), text ? h("p", {}, text) : null));
+    };
+    function mealCards(d) {
+      return h("div", { class: "meals" }, d.meals.map(function(m) {
+        var kc = m.items.reduce(function(s, i) {
+          return s + i.kcal;
+        }, 0);
+        return h(
+          "div",
+          { class: "mealcard" },
+          h("div", { class: "band" }, m.label, h("span", {}, Math.round(kc) + " kcal")),
+          m.name ? h("h4", {}, m.name) : null,
+          h("ul", {}, m.items.map(function(i) {
+            return h("li", {}, (i.pieces ? i.pieces + " " + (i.pieceName || "") + " " : "") + i.name, h("span", {}, i.grams + " g"));
+          }))
+        );
+      }));
+    }
     function planView(o, plan) {
       var box = h("div", { class: "aplan" }), tabs = h("div", { class: "days", role: "group", "aria-label": "Days" }), blocks = [];
       plan.days.forEach(function(d, di) {
         var b = h("button", { type: "button", "aria-pressed": di === 0 ? "true" : "false" }, "Day " + (di + 1));
-        var blk = h("div", { class: "dayblock" });
+        var blk = h("div", { class: "dayblock" }, mealCards(d), h("p", { class: "daytotal" }, "Day total: " + d.totals.kcal + " kcal, " + d.totals.p + " g protein"));
         blk.hidden = di !== 0;
-        d.meals.forEach(function(m) {
-          blk.append(h("div", { class: "ameal" }, h("b", {}, m.label + (m.name ? ": " + m.name : "")), h("ul", {}, m.items.map(function(i) {
-            return h("li", {}, (i.pieces ? i.pieces + " " + (i.pieceName || "") + " " : "") + i.name + " – " + i.grams + " g");
-          }))));
-        });
-        blk.append(h("p", { class: "fine" }, "Day total: " + d.totals.kcal + " kcal, " + d.totals.p + " g protein"));
         b.onclick = function() {
           tabs.querySelectorAll("button").forEach(function(x, k) {
             x.setAttribute("aria-pressed", String(k === di));
@@ -122,9 +153,9 @@
       if (o.tips && o.tips.length) box.append(h("div", { class: "tips" }, h("h4", {}, "Tips for you"), h("ul", {}, o.tips.map(function(t) {
         return h("li", {}, t);
       }))));
-      box.append(h("button", { class: "btn o", type: "button", onclick: function(e) {
+      box.append(h("p", {}, h("button", { class: "btn o", type: "button", onclick: function(e) {
         pdf(o, plan, e.currentTarget);
-      } }, h("span", {}, "Download PDF")));
+      } }, h("span", {}, "Download PDF"))));
       return box;
     }
     function pdf(o, plan, btn) {
@@ -240,32 +271,56 @@
       })));
       return box;
     }
+    function statusOf(o) {
+      return o.status === "sent" || o.status === "approved" ? "Ready" : o.status === "failed" ? "Not approved" : "In review";
+    }
+    function noPlanText(o) {
+      if (o.status === "failed") return h("p", {}, "We could not approve this plan. We will contact you, and you can ask for a full refund (see Refunds and changes). Your order reference is " + o.id.slice(0, 8).toUpperCase() + ".");
+      return h("div", {}, h("p", {}, dueText(o)), h("p", { class: "fine" }, "We never send a plan straight away. Every plan is reviewed first."));
+    }
     function render(d) {
       price = d.price || 99;
+      var name = d.email.split("@")[0];
       $("#who").textContent = d.email;
-      $("#hello").textContent = "Your plan, your progress, and changes in one place.";
-      var box = $("#orders");
-      box.replaceChildren();
+      $("#who2").textContent = d.email;
       $("#none").hidden = d.orders.length > 0;
+      var home = $("#v-home"), planV = $("#v-plan"), acct = $("#v-acct");
+      home.replaceChildren();
+      planV.replaceChildren();
+      acct.replaceChildren();
       var STATUS = { open: "with our team", awaiting_payment: "waiting for payment", done: "done", rejected: "could not be done" };
+      var cur = d.orders[0];
+      home.append(sub("Welcome back, " + name + ".", "Your plan, your progress, and changes in one place."));
+      if (cur) {
+        var ready = statusOf(cur) === "Ready", go = h("button", { class: "btn", type: "button", onclick: function() {
+          showView("plan");
+        } }, h("span", {}, ready ? "View my diet plan →" : "See plan status →"));
+        home.append(h("div", { class: "hero" }, h("span", { class: "badge " + (statusOf(cur) === "Ready" ? "g" : "a") }, statusOf(cur)), h("h2", {}, ready ? "Your personalised " : "Your plan is ", h("em", {}, ready ? "diet plan" : "with our team")), h("p", {}, ready ? "Ordered " + fmt(cur.created_at) + (cur.sent_at ? ". Sent " + fmt(cur.sent_at) + ". Free changes until " + fmt(cur.free_until) + "." : "") : dueText(cur)), go));
+        if (cur.plan_json) {
+          var d1 = cur.plan_json.days[0];
+          home.append(h(
+            "div",
+            { class: "grid2" },
+            h("div", {}, h("h3", { style: "margin:0 0 10px" }, "A look at Day 1"), mealCards(d1), h("p", { class: "daytotal" }, "Day total: " + d1.totals.kcal + " kcal, " + d1.totals.p + " g protein")),
+            h("div", { class: "card" }, h("h3", {}, "Your daily targets"), h("div", { class: "stats" }, h("div", { class: "stat" }, h("b", {}, String(cur.plan_json.targets.kcal)), h("small", {}, "kcal")), h("div", { class: "stat" }, h("b", {}, cur.plan_json.targets.protein + " g"), h("small", {}, "protein")), h("div", { class: "stat" }, h("b", {}, cur.plan_json.targets.carbs + " g"), h("small", {}, "carbs"))), d.logs.length ? h("p", { class: "fine", style: "margin-top:12px" }, "Latest: " + fmt(d.logs[0].day) + (d.logs[0].weight_kg != null ? ", " + d.logs[0].weight_kg + " kg" : "") + (d.logs[0].followed_pct != null ? ", " + d.logs[0].followed_pct + "% followed" : "")) : h("p", { class: "fine", style: "margin-top:12px" }, "Add your weight under My account to see progress here."))
+          ));
+        }
+      }
+      planV.append(sub("My diet plan", "Your personalised weekly meal plan."));
       d.orders.forEach(function(o, i) {
-        var card = h("div", { class: "acard" });
-        var st = o.status === "sent" || o.status === "approved" ? "Ready" : o.status === "failed" ? "Not approved" : "In review";
-        card.append(h("div", { class: "ahead" }, h("h2", {}, i === 0 ? "Your plan" : "Earlier plan"), h("span", { class: "badge " + (st === "Ready" ? "g" : "a") }, st)));
+        var card = h("div", { class: "card" });
+        card.append(h("div", { class: "ahead" }, h("h2", {}, i === 0 ? "Your plan" : "Earlier plan"), h("span", { class: "badge " + (statusOf(o) === "Ready" ? "g" : "a") }, statusOf(o))));
         card.append(h("p", { class: "fine" }, "Ordered " + fmt(o.created_at) + (o.sent_at ? ". Sent " + fmt(o.sent_at) + ". Free changes until " + fmt(o.free_until) + "." : "")));
         if (o.plan_json) card.append(planView(o, o.plan_json));
-        else if (o.status === "failed") card.append(h("p", {}, "We could not approve this plan. We will contact you, and you can ask for a full refund (see Refunds and changes). Your order reference is " + o.id.slice(0, 8).toUpperCase() + "."));
-        else card.append(h("p", {}, dueText(o)), h("p", { class: "fine" }, "We never send a plan straight away. Every plan is reviewed first."));
-        box.append(card);
-        if (i === 0 && o.status === "sent") {
-          box.append(changeBox(o, d.requests));
-          box.append(trackBox(d.logs));
-        }
+        else card.append(noPlanText(o));
+        planV.append(card);
       });
-      box.append(deleteBox());
-      if (d.requests.length) box.append(h("div", { class: "acard" }, h("h3", {}, "Your requests"), h("ul", { class: "logs" }, d.requests.map(function(r) {
+      acct.append(sub("My account", d.email));
+      if (cur && cur.status === "sent") acct.append(h("div", { class: "grid2" }, changeBox(cur, d.requests), trackBox(d.logs)));
+      if (d.requests.length) acct.append(h("div", { class: "acard" }, h("h3", {}, "Your requests"), h("ul", { class: "logs" }, d.requests.map(function(r) {
         return h("li", {}, fmt(r.created_at) + ": " + (r.kind === "report" ? "Problem report" : r.kind === "new_plan" ? "New plan" : "Change") + " – " + (STATUS[r.status] || r.status));
       }))));
+      acct.append(deleteBox());
     }
     function deleteBox() {
       var msg = h("p", { class: "fine", role: "status" });
@@ -285,14 +340,16 @@
       LBAuth.api("/api/account").then(function(r) {
         if (r.status === 401) {
           LBAuth.signOut();
+          $("#authpage").hidden = false;
           $("#auth").hidden = false;
           $("#dash").hidden = true;
           return;
         }
+        $("#authpage").hidden = true;
         $("#auth").hidden = true;
         $("#dash").hidden = false;
         if (!r.ok) {
-          $("#orders").textContent = "Could not load your account. Please try again.";
+          $("#v-home").textContent = "Could not load your account. Please try again.";
           return;
         }
         render(r.j);

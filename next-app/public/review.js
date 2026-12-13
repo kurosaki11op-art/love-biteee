@@ -251,8 +251,8 @@
       var d = data;
       $("#tp").classList.toggle("on", tab === "plans");
       $("#tc").classList.toggle("on", tab === "changes");
-      $("#tp").textContent = "New plans (" + d.items.length + ")";
-      $("#tc").textContent = "Change requests (" + d.changes.length + ")";
+      $("#tp span").textContent = "New plans (" + d.items.length + ")";
+      $("#tc span").textContent = "Change requests (" + d.changes.length + ")";
       var box = $("#list");
       box.replaceChildren();
       if (tab === "plans") {
