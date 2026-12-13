@@ -1,3 +1,4 @@
+-- Step 2. Run after step 1 (RUN_IN_SQL_EDITOR_0007_step1.sql) has succeeded.
 -- One unpaid (draft) order per member. A second payable order for the same person is what let someone pay twice.
 -- Older unpaid drafts are marked expired first (only ones with no payment on them), keeping the newest.
 update public.orders o set status = 'expired'
