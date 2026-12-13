@@ -62,9 +62,12 @@ Each is quoted as a fixed price before any work starts.
 
 ## Not included (paid by the client directly, only if they choose to)
 
-- **Domain name:** yearly fee to the domain seller.
-- **Razorpay:** a fee on each payment, charged by Razorpay.
-- **Supabase, Cloudflare and Resend:** all have free plans. The client pays only if they outgrow the free plan and choose to upgrade.
+- **Domain name:** yearly fee to the domain seller, about ₹700 to ₹1,500 a year (.in or .com). Needed for the site address and for sending emails from the business name.
+- **Cloudflare (hosting):** the free plan may not be enough, because the site is larger than the free size limit. Plan on the paid Workers plan, about $5 a month.
+- **Supabase (database and customer logins):** the free plan is fine for testing only. It pauses when unused and has no automatic backups. For real customers' health data, use the Pro plan, about $25 a month.
+- **Razorpay:** no monthly fee, but about 2% plus GST is taken from each payment. Live activation needs the client's business documents, PAN and bank account.
+- **Resend (emails):** free up to about 3,000 emails a month and 100 a day. If daily emails go past 100, the paid plan is about $20 a month.
+- **Groq (dish names and tips) and Cloudflare Turnstile (bot check):** free. The plan works without Groq.
 - **Legal review:** a lawyer's review of the refund, privacy and terms pages and of data protection (DPDP Act) compliance.
 - **Doctor and dietitian fees,** and a dietitian's check of the food values that are still estimates (prepared dishes).
 - **Real photos and real customer reviews.** None are included, and none are shown on the site.
@@ -74,3 +77,16 @@ Each is quoted as a fixed price before any work starts.
 
 - 50% (₹10,000) to start.
 - 50% (₹10,000) on handover. Admin access and account ownership are handed over after the final payment.
+
+## Running costs for the client (approximate, check each provider's current prices)
+
+| Item | Cost |
+|---|---|
+| Domain | ₹700 to ₹1,500 a year |
+| Cloudflare Workers Paid | about $5 a month |
+| Supabase Pro | about $25 a month |
+| Resend | free at first, about $20 a month if needed |
+| Razorpay | about 2% plus GST per payment |
+| **Total at launch** | **about ₹2,500 to ₹3,000 a month, plus the domain and Razorpay's cut** |
+
+These are paid by the client directly to each provider. They are not part of the ₹20,000.
