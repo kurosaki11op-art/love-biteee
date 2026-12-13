@@ -33,7 +33,7 @@ body:has(.appshell){margin:0;background:var(--cream);color:var(--ink);font:16px/
 .btn:hover,.appshell .acts button:hover{background:var(--mar2);transform:translateY(-1px)}
 .btn.o{background:#fff;color:var(--mar);border:1.5px solid var(--mar);box-shadow:none}
 .btn[disabled],.appshell button[disabled]{opacity:.55;cursor:not-allowed;transform:none}
-.badge{display:inline-block;padding:4px 14px;border-radius:999px;font-size:13px;font-weight:700}
+.badge{display:inline-block;white-space:nowrap;flex:none;padding:4px 14px;border-radius:999px;font-size:13px;font-weight:700}
 .badge.g{background:#E7F0D8;color:#2F5410}.badge.a{background:#FBE9C8;color:#7A4B00}
 .grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;align-items:start}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}

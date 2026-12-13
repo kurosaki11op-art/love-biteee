@@ -306,14 +306,31 @@
           ));
         }
       }
-      planV.append(sub("My diet plan", "Your personalised weekly meal plan."));
+      planV.append(sub("My diet plan", d.orders.length > 1 ? "Every plan you have bought is here." : "Your personalised weekly meal plan."));
+      var cards = [], picks = [];
+      var pickPlan = function(n) {
+        cards.forEach(function(c, k) {
+          c.hidden = k !== n;
+        });
+        picks.forEach(function(p, k) {
+          p.setAttribute("aria-pressed", String(k === n));
+        });
+      };
       d.orders.forEach(function(o, i) {
         var card = h("div", { class: "card" });
-        card.append(h("div", { class: "ahead" }, h("h2", {}, i === 0 ? "Your plan" : "Earlier plan"), h("span", { class: "badge " + (statusOf(o) === "Ready" ? "g" : "a") }, statusOf(o))));
-        card.append(h("p", { class: "fine" }, "Ordered " + fmt(o.created_at) + (o.sent_at ? ". Sent " + fmt(o.sent_at) + ". Free changes until " + fmt(o.free_until) + "." : "")));
+        card.append(h("div", { class: "ahead" }, h("h2", {}, "Plan ordered " + fmt(o.created_at)), h("span", { class: "badge " + (statusOf(o) === "Ready" ? "g" : "a") }, statusOf(o))));
+        card.append(h("p", { class: "fine" }, "Reference " + o.id.slice(0, 8).toUpperCase() + (o.sent_at ? ". Sent " + fmt(o.sent_at) + ". Free changes until " + fmt(o.free_until) + "." : "")));
         if (o.plan_json) card.append(planView(o, o.plan_json));
         else card.append(noPlanText(o));
-        planV.append(card);
+        card.hidden = i !== 0;
+        cards.push(card);
+        picks.push(h("button", { type: "button", "aria-pressed": String(i === 0), onclick: function() {
+          pickPlan(i);
+        } }, fmt(o.created_at) + " · " + statusOf(o)));
+      });
+      if (d.orders.length > 1) planV.append(h("p", { class: "fine", style: "margin:0 0 6px" }, "All your plans (" + d.orders.length + ")"), h("div", { class: "days plans", role: "group", "aria-label": "All your plans" }, picks));
+      cards.forEach(function(c) {
+        planV.append(c);
       });
       acct.append(sub("My account", d.email));
       if (cur && cur.status === "sent") acct.append(h("div", { class: "grid2" }, changeBox(cur, d.requests), trackBox(d.logs)));
