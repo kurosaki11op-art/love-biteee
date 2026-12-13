@@ -67,7 +67,8 @@ type Tab = 'plans' | 'changes' | 'team' | 'privacy' | 'reviews' | 'website' | 'e
       isChange ? h('p', {}, 'Customer says: “' + msg + '”') : null,
       !isChange && reasons.length ? h('p', { class: 'meta' }, 'Why review: ' + reasons.join('; ')) : null,
       chips, ed.el, notes,
-      h('div', { class: 'acts bar' }, h('button', { class: 'sv', onclick: function () { send('save'); } }, 'Save edits'), h('button', { onclick: function () { send('approve'); } }, isChange ? 'Send updated plan' : 'Approve and send'), h('button', { class: 'no', onclick: function () { if (confirm('Reject this?')) send('reject'); } }, 'Reject')), st);
+      med && data && data.role !== 'doctor' ? h('p', { class: 'meta' }, 'A doctor reviews and sends this plan. You can follow it here.') : null,
+      h('div', { class: 'acts bar' }, med && data && data.role !== 'doctor' ? null : h('button', { class: 'sv', onclick: function () { send('save'); } }, 'Save edits'), med && data && data.role !== 'doctor' ? null : h('button', { onclick: function () { send('approve'); } }, isChange ? 'Send updated plan' : 'Approve and send'), h('button', { class: 'no', onclick: function () { if (confirm('Reject this?')) send('reject'); } }, 'Reject')), st);
   }
   function privacy() {
     $('#tp').classList.remove('on'); $('#tc').classList.remove('on'); var box = $('#list'); box.replaceChildren(); $('#st').textContent = 'Answer each within 30 days.';

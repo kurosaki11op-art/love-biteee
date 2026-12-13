@@ -4,7 +4,7 @@ import { getCloudflareContext } from '@opennextjs/cloudflare';
 export interface Env {
   SUPABASE_URL?: string; SUPABASE_ANON_KEY?: string; SUPABASE_SERVICE_ROLE_KEY?: string;
   GROQ_API_KEY?: string; GROQ_MODEL?: string;
-  RESEND_API_KEY?: string; MAIL_FROM?: string; DIETITIAN_EMAIL?: string;
+  RESEND_API_KEY?: string; MAIL_FROM?: string; DIETITIAN_EMAIL?: string; DOCTOR_EMAIL?: string;
   RAZORPAY_KEY_ID?: string; RAZORPAY_KEY_SECRET?: string; RAZORPAY_WEBHOOK_SECRET?: string;
   TURNSTILE_SITE_KEY?: string; TURNSTILE_SECRET?: string;
   SITE_URL?: string; REQUIRE_2FA?: string;

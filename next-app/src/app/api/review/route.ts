@@ -39,9 +39,12 @@ async function post(request: Request, env: Env): Promise<Response> {
   }
   if (!order) return json({ error: 'not_found' }, 404);
   if (!canSee(u, order.tier)) return json({ error: 'forbidden' }, 403);
+  // A medical-condition plan is approved and edited by a doctor. Others can see it and reject it, but not edit or send it.
+  const notDoctor = order.tier === 'review' && u.role !== 'doctor';
+  if (notDoctor && b.action !== 'reject') return json({ error: 'doctor_only' }, 403);
 
   let plan = order.plan_json;
-  if (b.plan_json && Array.isArray(b.plan_json.days) && b.plan_json.days.length === plan.days.length) {
+  if (!notDoctor && b.plan_json && Array.isArray(b.plan_json.days) && b.plan_json.days.length === plan.days.length) {
     // Only item grams, names and removals are accepted. Numbers are recomputed here, never trusted from the browser.
     const merged = JSON.parse(JSON.stringify(plan));
     merged.days.forEach((d: Row, di: number) => d.meals.forEach((m: Row, mi: number) => {

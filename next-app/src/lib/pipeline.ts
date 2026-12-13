@@ -1,10 +1,11 @@
 // The automation: validate -> triage -> build in code -> (pay) -> AI names -> review or send.
 import { LB, PLANS, CHANGE_PRICE } from '../engine/plans';
 import { getPrices } from './cms';
-import { clean, fetchT } from './util';
+import { clean, fetchT, esc } from './util';
 import { aiNames } from './ai';
+import { checkAutoPlan } from './agent/guard';
 import { planPdf } from './pdf';
-import { sendMail, planEmail, paidEmail, changePaidEmail } from './mail';
+import { sendMail, planEmail, autoPlanEmail, paidEmail, changePaidEmail } from './mail';
 import { audit, type Db, type Row } from './sb';
 import type { Env } from './env';
 import type { Profile } from '../engine/engine';
@@ -100,8 +101,11 @@ export async function finalizeOrder(env: Env, db: Db, orderId: string, paymentId
   const ai = await aiNames(env, { days: names, goal: GOAL_TXT[prof.goal], diet: prof.diet, lang });
   let tips: string[] = [];
   if (ai) { ai.days.forEach((ds, di) => ds.forEach((n, mi) => { built.days[di].meals[mi].name = n; })); tips = ai.tips; }
-  // Nothing is sent instantly. Every plan is reviewed: admin only (no medical condition) or doctor + admin (medical condition).
-  const review = true;
+  // Medical-condition plans (tier 'review') always go to a doctor, and the admin is told. Every other plan is sent by the system straight away,
+  // but only if it passes the safety checks in agent/guard.ts. A plan that fails a check goes to the admin queue instead of the customer.
+  const medical = o.tier === 'review';
+  const guard = medical ? { ok: true, problems: [] as string[] } : checkAutoPlan(built, prof, tips);
+  const review = medical || !guard.ok;
   // A second payment from an account that already has a plan: keep it, but tell the admin so it can be refunded by hand.
   if (o.user_id) {
     try {
@@ -116,12 +120,20 @@ export async function finalizeOrder(env: Env, db: Db, orderId: string, paymentId
   const claimed = await db.update('orders', 'id=eq.' + orderId + '&status=eq.draft', patch);
   if (!claimed) return { status: 'in_review', already: true };          // the webhook and a page check can arrive together: only one may send the emails
   if (review) {
-    if (env.DIETITIAN_EMAIL) await sendMail(env, { to: env.DIETITIAN_EMAIL, subject: 'Plan waiting for review', html: `<p>A ${o.tier === 'review' ? 'medical-condition' : 'standard'} plan is waiting for review (target ${o.tier === 'review' ? '24 to 48 hours' : '6 to 12 hours'}).</p><p><a href="${env.SITE_URL || ''}/review.html">Open the review console</a></p>` });
+    const link = `<p><a href="${env.SITE_URL || ''}/review.html">Open the review console</a></p>`;
+    if (medical) {
+      // The doctor does the review. The admin is told so they can follow it.
+      if (env.DOCTOR_EMAIL) await sendMail(env, { to: env.DOCTOR_EMAIL, subject: 'Medical-condition plan waiting for your review', html: `<p>A plan for a customer with a health condition is waiting for a doctor (target 24 to 48 hours).</p>${link}` });
+      if (env.DIETITIAN_EMAIL) await sendMail(env, { to: env.DIETITIAN_EMAIL, subject: 'FYI: medical plan sent to the doctor', html: `<p>A medical-condition plan is with the doctor for review (target 24 to 48 hours). No action needed unless it becomes overdue.</p>${link}` });
+    } else if (env.DIETITIAN_EMAIL) {
+      await sendMail(env, { to: env.DIETITIAN_EMAIL, subject: 'Automatic plan held for your check', html: `<p>An automatic plan did not pass a safety check, so it was not sent. Please review it.</p><p>${(guard.problems || []).map(p => esc(p)).join('<br>')}</p>${link}` });
+    }
     if (o.customers && o.customers.email) { try { await sendMail(env, { to: o.customers.email, subject: 'We have your payment. Your plan is with our team', html: paidEmail(o.customers.name || 'there', o.tier === 'review', env.SITE_URL) }); } catch { /* never block on email */ } }
-    await audit(env, 'system', 'queued_for_review', orderId, { reasons: o.reasons });
+    await audit(env, 'system', medical ? 'queued_for_doctor' : 'held_by_safety_check', orderId, { reasons: o.reasons, problems: guard.problems });
     return { status: 'in_review' };
   }
   const sent = await deliver(env, db, { ...o, plan_json: built, tips }, false, '');
+  await audit(env, 'system', 'auto_sent', orderId, { emailed: sent });
   return { status: sent ? 'sent' : 'paid' };
 }
 
@@ -130,7 +142,7 @@ export async function deliver(env: Env, db: Db, o: Row, reviewed: boolean, notes
   const t = o.plan_json.targets;
   const GN: Record<string, string> = { loss: 'Healthy weight loss', maintain: 'Healthy living', gain: 'Healthy weight gain', muscle: 'Muscle building' };
   const pdf = planPdf({ goal: GN[o.profile && o.profile.goal] || '', name: o.customers.name, planName: plan.name, days: o.plan_json.days, targets: t, tips: o.tips, reviewerNotes: notes, reviewed, orderRef: String(o.id).slice(0, 8).toUpperCase() });
-  const ok = await sendMail(env, { to: o.customers.email, subject: 'Your Love biteee diet plan', html: planEmail(o.customers.name, reviewed, env.SITE_URL), pdf });
+  const ok = await sendMail(env, { to: o.customers.email, subject: 'Your Love biteee diet plan', html: reviewed ? planEmail(o.customers.name, reviewed, env.SITE_URL) : autoPlanEmail(o.customers.name, env.SITE_URL), pdf });
   // The plan is released to the member's dashboard even if the email fails, so the 7-day change window always starts.
   await db.update('orders', 'id=eq.' + o.id, { status: 'sent', sent_at: new Date().toISOString() });
   return ok;

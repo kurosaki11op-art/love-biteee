@@ -276,7 +276,7 @@
     }
     function noPlanText(o) {
       if (o.status === "failed") return h("p", {}, "We could not approve this plan. We will contact you, and you can ask for a full refund (see Refunds and changes). Your order reference is " + o.id.slice(0, 8).toUpperCase() + ".");
-      return h("div", {}, h("p", {}, dueText(o)), h("p", { class: "fine" }, "We never send a plan straight away. Every plan is reviewed first."));
+      return h("div", {}, h("p", {}, dueText(o)), h("p", { class: "fine" }, o.tier === "review" ? "A doctor reviews every plan for a medical condition before it is sent." : "If this takes more than a few minutes, our team is checking it. We will email you."));
     }
     function render(d) {
       price = d.price || 99;

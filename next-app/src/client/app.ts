@@ -215,7 +215,7 @@ type OrderReply = { mode?: string; orderId?: string; keyId?: string; razorpayOrd
     if (a.blocked) {
       box.append(h('div', { class: 'banner stop' }, a.reasons[0]));
     } else if (a.tier === 'review') {
-      box.append(h('div', { class: 'banner rev' }, h('b', {}, 'A doctor will review your plan. '), 'Because of: ' + a.reasons.join(', ') + '. A doctor and our team review it before it is sent. This takes 24 to 48 hours.'));
+      box.append(h('div', { class: 'banner rev' }, h('b', {}, 'A doctor will review your plan. '), 'Because of: ' + a.reasons.join(', ') + '. A doctor reviews it before it is sent. This takes 24 to 48 hours.'));
     } else {
       box.append(h('div', { class: 'banner ok' }, h('b', {}, 'Good to go. '), 'Our team reviews your plan before it is sent. This takes 6 to 12 hours.'));
     }
@@ -229,7 +229,7 @@ type OrderReply = { mode?: string; orderId?: string; keyId?: string; razorpayOrd
     const pl = PLANS.plan, med = a.tier === 'review';
     const inp = h('input', { type: 'radio', name: 'plan', value: 'plan', checked: true }); inp.checked = true;
     const inc = ['A full 7-day menu built around your body, goal and the foods you eat',
-      med ? 'Checked by a doctor and our team before it is sent' : 'Checked by our team before it is sent',
+      med ? 'Reviewed by a doctor before it is sent' : 'Prepared and checked automatically, sent in minutes',
       'Your own account to follow the plan and track your weight',
       'PDF of your menu to keep or print',
       'Free changes if you report a problem within 7 days'];
@@ -403,9 +403,9 @@ type OrderReply = { mode?: string; orderId?: string; keyId?: string; razorpayOrd
     if (review) {                                             // nothing is shown or sent instantly: every plan is reviewed first
       view.append(h('div', { class: 'confirm' },
         h('div', { class: 'tick', 'aria-hidden': 'true' }, '\u2713'),
-        h('h2', {}, 'Thank you, ' + first + '. Your plan is with our team.'),
-        h('p', {}, (med ? 'Because of the health details you shared, a doctor and our team review your plan before it is sent. This takes 24 to 48 hours.' : 'Our team reviews your plan before it is sent. This takes 6 to 12 hours.') + ' We will email ' + p.email + ' when it is ready.'),
-        h('ol', { class: 'next' }, h('li', {}, 'Payment received'), h('li', {}, med ? 'A doctor and our team review your plan' : 'Our team reviews your plan'), h('li', {}, 'Your plan is sent to you')),
+        h('h2', {}, med ? 'Thank you, ' + first + '. Your plan is with our doctor.' : 'Thank you, ' + first + '. We are preparing your plan.'),
+        h('p', {}, (med ? 'Because of the health details you shared, a doctor reviews your plan before it is sent. This takes 24 to 48 hours.' : 'Your plan is prepared from your answers and checked against our safety rules, then emailed to you, usually within a few minutes. If a check needs a person, our team looks at it within 6 to 12 hours.') + ' We will email ' + p.email + ' when it is ready.'),
+        h('ol', { class: 'next' }, h('li', {}, 'Payment received'), h('li', {}, med ? 'A doctor reviews your plan' : 'Your plan is prepared and checked'), h('li', {}, 'Your plan is sent to you')),
         h('p', { class: 'fine' }, 'Problem with your plan? Report it within 7 days and we change it, free.'),
         state.orderId ? h('p', { class: 'fine' }, 'Reference ' + state.orderId.slice(0, 8).toUpperCase()) : null,
         h('div', { class: 'acts' }, h('a', { class: 'btn btn-p', href: 'index.html' }, 'Back to home'))));
@@ -496,8 +496,8 @@ type OrderReply = { mode?: string; orderId?: string; keyId?: string; razorpayOrd
       $('#build').hidden = true;
       const box = h('section', { class: 'wz' }, h('div', { class: 'wrap' }, h('div', { class: 'confirm' },
         h('div', { class: 'tick', 'aria-hidden': 'true' }, '\u2713'),
-        h('h2', {}, ready ? 'Your plan is ready.' : 'Your plan is with our team.'),
-        h('p', {}, ready ? 'Open your account to see your 7-day menu and track your progress.' : (med ? 'A doctor and our team are reviewing it. This takes 24 to 48 hours.' : 'Our team is reviewing it. This takes 6 to 12 hours.') + ' We will email ' + LBAuth.email() + ' when it is ready.'),
+        h('h2', {}, ready ? 'Your plan is ready.' : med ? 'Your plan is with our doctor.' : 'Your plan is being prepared.'),
+        h('p', {}, ready ? 'Open your account to see your 7-day menu and track your progress.' : (med ? 'A doctor is reviewing it. This takes 24 to 48 hours.' : 'It is being prepared and checked. This usually takes a few minutes. If a check needs a person, our team looks at it within 6 to 12 hours.') + ' We will email ' + LBAuth.email() + ' when it is ready.'),
         h('p', { class: 'fine' }, 'You have already paid, so there is nothing more to pay. If something is not right, report it from your account.'),
         h('div', { class: 'acts' }, h('a', { class: 'btn btn-p', href: 'account.html' }, 'Open my account')))));
       $('#build').before(box);

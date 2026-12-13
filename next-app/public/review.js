@@ -188,9 +188,10 @@
         chips,
         ed.el,
         notes,
-        h("div", { class: "acts bar" }, h("button", { class: "sv", onclick: function() {
+        med && data && data.role !== "doctor" ? h("p", { class: "meta" }, "A doctor reviews and sends this plan. You can follow it here.") : null,
+        h("div", { class: "acts bar" }, med && data && data.role !== "doctor" ? null : h("button", { class: "sv", onclick: function() {
           send("save");
-        } }, "Save edits"), h("button", { onclick: function() {
+        } }, "Save edits"), med && data && data.role !== "doctor" ? null : h("button", { onclick: function() {
           send("approve");
         } }, isChange ? "Send updated plan" : "Approve and send"), h("button", { class: "no", onclick: function() {
           if (confirm("Reject this?")) send("reject");

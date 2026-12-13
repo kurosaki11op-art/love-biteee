@@ -1,11 +1,11 @@
 // The AI only writes dish names and tips. Calories, protein, allergens and costs are computed in code.
 import { fetchT, clean } from './util';
 import type { Env } from './env';
+import { buildSystemPrompt } from './agent/skills';
 export async function aiNames(env: Env, { days, goal, diet, lang }: { days: unknown[][]; goal?: string; diet?: string; lang?: string }): Promise<{ days: string[][]; tips: string[] } | null> {
   if (!env.GROQ_API_KEY) return null;
   const language = lang === 'ta' ? 'Tamil' : 'English';
-  const system = `You write short menu names for an Indian diet plan. Reply with JSON only: {"days":[[ "meal name", ... ]],"tips":["tip", ...]}.
-Rules: "days" must have exactly one array per input day and exactly one name per input meal, in the same order. Each name is max 8 words, appetising, home-style Indian, in ${language}. Use ONLY the listed ingredients, never add new ones. No health claims, no calorie numbers. Give exactly 3 "tips", each one practical sentence in ${language}, max 25 words, no medical advice.`;
+  const system = buildSystemPrompt(language);
   try {
     const r = await fetchT('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST', headers: { authorization: 'Bearer ' + env.GROQ_API_KEY, 'content-type': 'application/json' },

@@ -10,7 +10,8 @@
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "agent:eval": "esbuild scripts/agent-eval.ts --bundle --platform=node --format=esm --outfile=.agent-eval.mjs --log-level=error && node .agent-eval.mjs"
   },
   "dependencies": {
     "next": "^16.5.1",
