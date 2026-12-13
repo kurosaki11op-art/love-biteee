@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "strict": false, "strictNullChecks": false, "noImplicitAny": false, "incremental": false, "plugins": [] },
+  "include": ["src/client/**/*.ts", "src/engine/**/*.ts"],
+  "exclude": []
+}
