@@ -21,7 +21,7 @@ export default function Page() {
       <link rel="icon" href="/favicon.ico?v=2" sizes="48x48" />
       <link rel="preload" href="/fonts/zalando-sans-400.woff2" as="font" type="font/woff2" crossOrigin="" />
       <link rel="stylesheet" href="/fonts.css" precedence="default" />
-      <link rel="stylesheet" href="/app.css?v=2" precedence="default" />
+      <link rel="stylesheet" href="/app.css?v=3" precedence="default" />
       <div className="appshell">
         <div className="shell">
           <aside className="side">
