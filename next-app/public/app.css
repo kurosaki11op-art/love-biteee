@@ -131,3 +131,7 @@ body:has(.appshell){margin:0;background:var(--cream);color:var(--ink);font:16px/
 .sidefoot{border-top:1px solid rgba(255,255,255,.18);margin:auto 6px 0}
 .daytotal{display:flex;gap:6px;align-items:center;font-weight:600;color:var(--mar2)}
 @media(max-width:900px){.tiles{grid-template-columns:repeat(2,1fr)}.hero.photo{padding:24px 20px;min-height:220px}.steps li{font-size:13px;gap:6px}.steps li+li::before{margin:0 4px}}
+.ed-days{margin:12px 0 14px;flex-wrap:nowrap}.ed-days button{display:flex;flex-direction:column;align-items:center;gap:0;min-width:88px;padding:8px 12px}.ed-days small{font-weight:500;color:var(--mute);font-size:12px}.ed-days button[aria-pressed=true] small{color:#34510C}
+.ed .mealcard .edbody{padding:12px 14px 14px}.ed .mealcard input.mn{margin:0 0 8px;font-weight:600}.ed .row{padding:4px 0;border-bottom:1px dashed var(--line)}.ed .row:last-child{border:0}.ed .row input{width:84px;padding:7px 8px;text-align:right}
+.ed .meals{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+@media(max-width:900px){.acts.bar{bottom:72px}}

@@ -109,15 +109,26 @@
       });
     }
     function editor(order) {
-      var plan = JSON.parse(JSON.stringify(order.plan_json)), wrap = h("div", {});
+      var plan = JSON.parse(JSON.stringify(order.plan_json)), wrap = h("div", { class: "ed" });
+      var tabs = h("div", { class: "days ed-days", role: "group", "aria-label": "Days" }), panels = [], btns = [];
+      var show = function(n) {
+        panels.forEach(function(p, k) {
+          p.hidden = k !== n;
+        });
+        btns.forEach(function(x, k) {
+          x.setAttribute("aria-pressed", String(k === n));
+        });
+      };
       plan.days.forEach(function(d, di) {
-        var det = h("details", {}, h("summary", {}, "Day " + (di + 1) + " – " + d.totals.kcal + " kcal, " + d.totals.p + " g protein"));
+        var panel = h("div", { class: "ed-day" }, h("p", { class: "daytotal" }, "Day " + (di + 1) + ": " + d.totals.kcal + " kcal, " + d.totals.p + " g protein"));
+        var grid = h("div", { class: "meals" });
         d.meals.forEach(function(m) {
           var mn = h("input", { class: "mn", value: m.name || "", "aria-label": m.label + " name" });
           mn.oninput = function() {
             m.name = mn.value;
           };
-          var meal = h("div", { class: "meal" }, h("div", {}, m.label), mn);
+          var meal = h("div", { class: "mealcard" }, h("div", { class: "band" }, m.label), h("div", { class: "edbody" }, mn));
+          var body = meal.querySelector(".edbody");
           m.items.forEach(function(it) {
             var g = h("input", { type: "number", min: "5", max: "1000", step: "5", value: String(it.grams), "aria-label": it.name + " grams" });
             g.oninput = function() {
@@ -129,11 +140,22 @@
               });
               row.remove();
             } }, "×"));
-            meal.append(row);
+            body.append(row);
           });
-          det.append(meal);
+          grid.append(meal);
         });
-        wrap.append(det);
+        panel.append(grid);
+        panel.hidden = di !== 0;
+        panels.push(panel);
+        var b = h("button", { type: "button", "aria-pressed": String(di === 0), onclick: function() {
+          show(di);
+        } }, h("span", {}, "Day " + (di + 1)), h("small", {}, d.totals.kcal + " kcal"));
+        btns.push(b);
+        tabs.append(b);
+      });
+      wrap.append(tabs);
+      panels.forEach(function(p) {
+        wrap.append(p);
       });
       return { el: wrap, get: function() {
         return plan;
