@@ -14,7 +14,6 @@ export default function Page() {
       <link rel="apple-touch-icon" href="/icon-180.png?v=2" />
       <link rel="preload" href="/fonts/zalando-sans-400.woff2" as="font" type="font/woff2" crossOrigin="" />
       <link rel="preload" href="/fonts/lobster.woff2" as="font" type="font/woff2" crossOrigin="" />
-      <link rel="preload" as="image" href="media/hero-d.webp?v=2" imageSrcSet="media/hero-d-480w.webp 480w, media/hero-d-700w.webp 700w, media/hero-d.webp?v=2 872w" imageSizes="(max-width: 600px) 92vw, 50vw" fetchPriority="high" />
       <link rel="stylesheet" href="/fonts.css" precedence="default" />
       <link rel="stylesheet" href="home.css?v=44" precedence="default" />
       <link rel="stylesheet" href="design.css?v=1" precedence="default" />
