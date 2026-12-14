@@ -117,7 +117,7 @@ type ChangeReply = { mode?: string; keyId?: string; razorpayOrderId?: string; am
     if (logs.length) box.append(h('ul', { class: 'logs' }, logs.slice(0, 7).map(function (l) { return h('li', {}, fmt(l.day) + ': ' + (l.weight_kg != null ? l.weight_kg + ' kg' : '') + (l.weight_kg != null && l.followed_pct != null ? ', ' : '') + (l.followed_pct != null ? l.followed_pct + '% followed' : '')); })));
     return box;
   }
-  function statusOf(o: Order) { return o.status === 'sent' || o.status === 'approved' ? 'Ready' : o.status === 'failed' ? 'Not approved' : 'In review'; }
+  function statusOf(o: Order) { return o.status === 'sent' || o.status === 'approved' ? 'Ready' : o.status === 'failed' ? 'Not approved' : o.tier === 'review' ? 'In review' : 'Preparing'; }
   function noPlanText(o: Order) {
     if (o.status === 'failed') return h('p', {}, 'We could not approve this plan. We will contact you, and you can ask for a full refund (see Refunds and changes). Your order reference is ' + o.id.slice(0, 8).toUpperCase() + '.');
     return h('div', {}, h('p', {}, dueText(o)), h('p', { class: 'fine' }, o.tier === 'review' ? 'A doctor reviews every plan for a medical condition or allergy before it is sent.' : 'If this takes more than a few minutes, our team is checking it. We will email you.'));
@@ -136,7 +136,7 @@ type ChangeReply = { mode?: string; keyId?: string; razorpayOrderId?: string; am
     if (cur) {
       var ready = statusOf(cur) === 'Ready', go = h('button', { class: 'btn gold', type: 'button', onclick: function () { showView('plan'); } }, h('span', {}, ready ? 'View my diet plan →' : 'See plan status →'));
       var step = ready ? 4 : 2;
-      var stepper = h('ol', { class: 'steps', 'aria-label': 'Plan progress' }, ['Ordered', 'In review', 'Ready'].map(function (t, i) { return h('li', { class: i + 1 < step ? 'done' : i + 1 === step ? 'now' : '' }, h('i', {}, i + 1 < step ? '✓' : String(i + 1)), t); }));
+      var stepper = h('ol', { class: 'steps', 'aria-label': 'Plan progress' }, ['Ordered', cur.tier === 'review' ? 'In review' : 'Preparing', 'Ready'].map(function (t, i) { return h('li', { class: i + 1 < step ? 'done' : i + 1 === step ? 'now' : '' }, h('i', {}, i + 1 < step ? '✓' : String(i + 1)), t); }));
       home.append(h('div', { class: 'hero photo' }, h('span', { class: 'badge ' + (ready ? 'g' : 'a') }, statusOf(cur)), h('h2', {}, ready ? 'Your personalised diet plan is ready' : 'Your plan is with our team'), h('p', {}, ready ? 'Ordered ' + fmt(cur.created_at) + (cur.sent_at ? '. Sent ' + fmt(cur.sent_at) + '. Free changes until ' + fmt(cur.free_until) + '.' : '') : dueText(cur)), go));
       home.append(h('div', { class: 'card' }, stepper));
       if (cur.plan_json) {

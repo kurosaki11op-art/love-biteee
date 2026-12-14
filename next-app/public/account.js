@@ -272,7 +272,7 @@
       return box;
     }
     function statusOf(o) {
-      return o.status === "sent" || o.status === "approved" ? "Ready" : o.status === "failed" ? "Not approved" : "In review";
+      return o.status === "sent" || o.status === "approved" ? "Ready" : o.status === "failed" ? "Not approved" : o.tier === "review" ? "In review" : "Preparing";
     }
     function noPlanText(o) {
       if (o.status === "failed") return h("p", {}, "We could not approve this plan. We will contact you, and you can ask for a full refund (see Refunds and changes). Your order reference is " + o.id.slice(0, 8).toUpperCase() + ".");
@@ -296,7 +296,7 @@
           showView("plan");
         } }, h("span", {}, ready ? "View my diet plan →" : "See plan status →"));
         var step = ready ? 4 : 2;
-        var stepper = h("ol", { class: "steps", "aria-label": "Plan progress" }, ["Ordered", "In review", "Ready"].map(function(t2, i) {
+        var stepper = h("ol", { class: "steps", "aria-label": "Plan progress" }, ["Ordered", cur.tier === "review" ? "In review" : "Preparing", "Ready"].map(function(t2, i) {
           return h("li", { class: i + 1 < step ? "done" : i + 1 === step ? "now" : "" }, h("i", {}, i + 1 < step ? "✓" : String(i + 1)), t2);
         }));
         home.append(h("div", { class: "hero photo" }, h("span", { class: "badge " + (ready ? "g" : "a") }, statusOf(cur)), h("h2", {}, ready ? "Your personalised diet plan is ready" : "Your plan is with our team"), h("p", {}, ready ? "Ordered " + fmt(cur.created_at) + (cur.sent_at ? ". Sent " + fmt(cur.sent_at) + ". Free changes until " + fmt(cur.free_until) + "." : "") : dueText(cur)), go));
