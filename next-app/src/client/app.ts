@@ -233,7 +233,7 @@ type OrderReply = { mode?: string; orderId?: string; keyId?: string; razorpayOrd
       'Your own account to follow the plan and track your weight',
       'PDF of your menu to keep or print',
       'Free changes if you report a problem within 7 days'];
-    box.append(h('label', { class: 'opt' }, inp, h('div', {}, h('b', {}, pl.name), h('span', { class: 'pp' }, inr(pl.price)), h('small', {}, 'Pay once, no subscription. Delivered in ' + (med ? '24 to 48 hours' : '6 to 12 hours') + '.'),
+    box.append(h('label', { class: 'opt' }, inp, h('div', {}, h('b', {}, pl.name), h('span', { class: 'pp' }, inr(pl.price)), h('small', {}, 'Pay once, no subscription. Delivered in ' + (med ? '24 to 48 hours' : 'minutes') + '.'),
       h('ul', { class: 'inc' }, inc.map(x => h('li', {}, x))))));
     box.append(h('p', { class: 'fine' }, 'Not right? Report it within 7 days and we change it, free. After that, every change or new plan is ' + inr(CHG) + ', each time. We refund in full only if we cannot deliver your plan or you are charged twice.'));
   }
