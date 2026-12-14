@@ -7,7 +7,7 @@ export function Footer({ prefix = '', company = ['why-us', 'how-it-works', 'plan
   const p = prefix;
   return (
     <footer><div className="wrap fc">
-      <div><a className="brand lbimg" href={p === '/' ? '/' : p + 'index.html'} aria-label="Love biteee home"><img src={p + 'brand/lb-logo.webp?v=2'} alt="Love biteee. Love & Health in Every Bite." width="1200" height="293" decoding="async" /></a><p>Indian-food diet and nutrition plans, built around your food and your safety.</p></div>
+      <div><a className="brand lbimg" href={p === '/' ? '/' : p + 'index.html'} aria-label="Love biteee home"><img src={p + 'brand/lb-logo.webp?v=2'} srcSet={p + 'brand/lb-logo-360w.webp 360w, ' + p + 'brand/lb-logo-600w.webp 600w, ' + p + 'brand/lb-logo.webp?v=2 1200w'} sizes="200px" alt="Love biteee. Love & Health in Every Bite." width="1200" height="293" decoding="async" /></a><p>Indian-food diet and nutrition plans, built around your food and your safety.</p></div>
       <div><p className="fh">Programs</p>{PROGRAMS.map(([label, slug]) => <a key={slug} href={`${p}programs/${slug}.html`}>{label}</a>)}</div>
       <div><p className="fh">Company</p>{company.map(k => <a key={k} href={p + COMPANY[k][1]}>{COMPANY[k][0]}</a>)}</div>
       <div><p className="fh">Legal</p>{LEGAL.map(([label, file]) => <a key={file} href={p + file}>{label}</a>)}</div>

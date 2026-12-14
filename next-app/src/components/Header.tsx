@@ -5,7 +5,7 @@ export function Header({ prefix = '', active }: { prefix?: string; active?: stri
   const href = (file: string) => (prefix === '/' && file === 'index.html' ? '/' : prefix + file);
   return (
     <header className="hd" id="hd"><div className="wrap hdin">
-      <a className="brand lbimg" href={href('index.html')} aria-label="Love biteee home"><img src={prefix + 'brand/lb-logo.webp?v=2'} alt="Love biteee. Love & Health in Every Bite." width="1200" height="293" decoding="async" /></a>
+      <a className="brand lbimg" href={href('index.html')} aria-label="Love biteee home"><img src={prefix + 'brand/lb-logo.webp?v=2'} srcSet={prefix + 'brand/lb-logo-360w.webp 360w, ' + prefix + 'brand/lb-logo-600w.webp 600w, ' + prefix + 'brand/lb-logo.webp?v=2 1200w'} sizes="200px" alt="Love biteee. Love & Health in Every Bite." width="1200" height="293" decoding="async" /></a>
       <nav id="nav" aria-label="Main">{NAV.map(([key, label, file]) => <a key={key} href={href(file)} aria-current={active === key ? 'page' : undefined}>{label}</a>)}</nav>
       <div className="lang" role="group" aria-label="Language"><button id="l-en" aria-pressed="true">EN</button><button id="l-ta" aria-pressed="false" lang="ta">தமிழ்</button></div>
       <a className="btn s" href={href('create-plan.html')}><svg aria-hidden="true"><use href="#user"></use></svg><span>Create my plan</span></a>
