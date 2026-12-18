@@ -55,3 +55,29 @@
 .pcards a:hover::after,.pcards a:focus-visible::after{color:var(--mar2);text-decoration-thickness:2.5px}
 .pcards a:focus-visible{outline:3px solid var(--grn);outline-offset:3px}
 .pcards a:hover{border-color:var(--mar)}
+/* legal pages: refund table and terms sections, laid out like the owner's design */
+.lg{max-width:980px}
+.lg-quote{margin:0 0 22px;padding:18px 22px;border-radius:18px;background:linear-gradient(180deg,#FFF6DC,#FBEBC0);border:1px solid #EBD79A;color:var(--ink);font:600 clamp(17px,2.2vw,21px)/1.4 'Zalando Sans',sans-serif;text-align:center}
+.lg-table{display:grid;gap:0;border-radius:20px;overflow:hidden;border:1px solid #F3E7D0;background:#FFFCF6}
+.lg-hd,.lg-row{display:grid;grid-template-columns:1.3fr 90px 1.4fr;gap:14px;align-items:center;padding:13px 18px}
+.lg-hd{background:var(--grn);color:#fff;font-weight:700;font-size:15px}
+.lg-row{border-top:1px solid #F3E7D0;font-size:15.5px}
+.lg-row.y{background:#F3F8E8}.lg-row.n{background:#FDF0EE}
+.lg-badge{justify-self:start;min-width:64px;text-align:center;padding:5px 12px;border-radius:999px;font-weight:700;font-size:13.5px;color:#fff;white-space:nowrap}
+.lg-row.y .lg-badge{background:var(--grn)}.lg-row.n .lg-badge{background:#C73A3A}
+.lg-row span:last-child{color:var(--mute)}
+.lg-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}
+.lg-3>div{background:#FFFCF6;border:1px solid #F3E7D0;border-radius:18px;padding:20px}
+.lg-3 h3{font-size:18px;color:var(--mar);margin:0 0 8px}.lg-3 ul{margin:0;padding-left:18px;color:var(--mute);font-size:15px}.lg-3 p{margin:0;color:var(--mute);font-size:15px}
+.lg-sec{display:grid;grid-template-columns:230px 1fr;gap:22px;align-items:start;padding:20px 22px;margin-top:14px;background:#FFFCF6;border:1px solid #F3E7D0;border-radius:20px}
+.lg-sec h2{margin:0;font-size:19px;color:var(--mar);text-align:left}
+.lg-sec p,.lg-sec li{color:var(--ink);font-size:15.5px}.lg-sec p{margin:0}.lg-sec ul{margin:0;padding-left:18px;display:grid;gap:6px}
+.lg-intro{text-align:center;max-width:70ch;margin:0 auto 18px}
+.lg-note{margin-top:22px;padding:16px 20px;border-radius:16px;background:#EEF1DC;color:var(--ink);font-size:14.5px}
+@media(max-width:760px){
+.lg-hd{display:none}
+.lg-row{grid-template-columns:1fr auto;gap:6px 12px}
+.lg-row span:last-child{grid-column:1/-1}
+.lg-3{grid-template-columns:1fr}
+.lg-sec{grid-template-columns:1fr;gap:8px}
+}

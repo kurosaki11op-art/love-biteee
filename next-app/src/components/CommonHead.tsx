@@ -10,6 +10,6 @@ export const CommonHead = () => (
     <link rel="preload" href="/fonts/lobster.woff2" as="font" type="font/woff2" crossOrigin="" />
     <link rel="stylesheet" href="/fonts.css" />
     <link rel="stylesheet" href="/home.css?v=44" />
-    <link rel="stylesheet" href="/inner.css?v=4" />
+    <link rel="stylesheet" href="/inner.css?v=5" />
   </>
 );
