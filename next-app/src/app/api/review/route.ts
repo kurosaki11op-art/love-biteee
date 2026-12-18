@@ -71,7 +71,14 @@ async function post(request: Request, env: Env): Promise<Response> {
     // Claim first, so two reviewers pressing Approve together cannot send the plan twice.
     const claim = isChange ? await db.update('change_requests', 'id=eq.' + id + '&status=eq.open', { status: 'done', reviewer_notes: notes, done_at: new Date().toISOString() }) : await db.update('orders', 'id=eq.' + id + '&status=eq.in_review', { status: 'approved', reviewer_notes: notes, reviewed_by: u.id });
     if (!claim) return json({ error: 'already_done' }, 409);
-    const sent = await deliver(env, db, { ...order, plan_json: plan }, true, notes);
+    let sent = false;
+    try { sent = await deliver(env, db, { ...order, plan_json: plan }, true, notes); }
+    catch {
+      // Never leave a plan stuck as approved but unsent: put it back in the queue so it can be approved again.
+      if (isChange) await db.update('change_requests', 'id=eq.' + id, { status: 'open' }); else await db.update('orders', 'id=eq.' + id, { status: 'in_review' });
+      await audit(env, u.email, 'approve_failed', id, {});
+      return json({ error: 'deliver_failed' }, 502);
+    }
     // A changed plan restarts the 7-day window from now.
     if (isChange && sent) await db.update('orders', 'id=eq.' + order.id, { sent_at: new Date().toISOString() });
     await audit(env, u.email, isChange ? 'change_done' : 'review_approved', id, { emailed: sent });

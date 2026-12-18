@@ -155,11 +155,11 @@ export async function finalizeOrder(env: Env, db: Db, orderId: string, paymentId
   }
   const sent = await deliver(env, db, { ...o, plan_json: built, tips }, false, '');
   await audit(env, 'system', 'auto_sent', orderId, { emailed: sent });
-  return { status: sent ? 'sent' : 'paid' };
+  return { status: 'sent', emailed: sent };                 // the plan is released to the dashboard even when the email fails (see deliver)
 }
 
 export async function deliver(env: Env, db: Db, o: Row, reviewed: boolean, notes: string): Promise<boolean> {
-  const plan = PLANS[o.plan_key];
+  const plan = PLANS[o.plan_key] || PLANS.plan;                 // orders from the old three-plan version have other keys
   const t = o.plan_json.targets;
   const GN: Record<string, string> = { loss: 'Healthy weight loss', maintain: 'Healthy living', gain: 'Healthy weight gain', muscle: 'Muscle building' };
   const pdf = planPdf({ goal: GN[o.profile && o.profile.goal] || '', name: o.customers.name, planName: plan.name, days: o.plan_json.days, targets: t, tips: o.tips, reviewerNotes: notes, reviewed, orderRef: String(o.id).slice(0, 8).toUpperCase() });

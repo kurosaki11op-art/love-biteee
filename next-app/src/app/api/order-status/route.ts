@@ -1,9 +1,10 @@
-import { json } from '@/lib/util';
-import { sb } from '@/lib/sb';
+import { json, clientIp } from '@/lib/util';
+import { sb, allow } from '@/lib/sb';
 import { reconcileOrder } from '@/lib/pipeline';
 import type { Env } from '@/lib/env';
 import { route, notAllowed } from '@/lib/route';
 async function get(request: Request, env: Env): Promise<Response> {
+  if (!(await allow(env, 'ost:' + clientIp(request), 120, 600))) return json({ error: 'slow_down' }, 429);
   const id = new URL(request.url).searchParams.get('id') || '';
   if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: 'bad_id' }, 400);
   const db = sb(env); if (!db) return json({ error: 'offline' }, 503);

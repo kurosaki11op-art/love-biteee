@@ -15,7 +15,7 @@ type ChangeReply = { mode?: string; keyId?: string; razorpayOrderId?: string; am
   var mode = 'in', price = 99;
 
   // ---------- sign in / up ----------
-  function setMode(m: string) { mode = m; $('#t-in').classList.toggle('on', m === 'in'); $('#t-up').classList.toggle('on', m === 'up'); $('#asub span').textContent = m === 'in' ? 'Sign in' : 'Create account'; $('#ahint').hidden = m === 'in'; $<HTMLInputElement>('#ap').autocomplete = m === 'in' ? 'current-password' : 'new-password'; $('#aerr').textContent = ''; }
+  function setMode(m: string) { mode = m; $('#t-in').classList.toggle('on', m === 'in'); $('#t-up').classList.toggle('on', m === 'up'); $('#t-in').setAttribute('aria-selected', String(m === 'in')); $('#t-up').setAttribute('aria-selected', String(m === 'up')); $('#asub span').textContent = m === 'in' ? 'Sign in' : 'Create account'; $('#ahint').hidden = m === 'in'; $<HTMLInputElement>('#ap').autocomplete = m === 'in' ? 'current-password' : 'new-password'; $('#aerr').textContent = ''; }
   $('#t-in').onclick = function () { setMode('in'); }; $('#t-up').onclick = function () { setMode('up'); };
   $('#afg').onclick = function () { var e = $<HTMLInputElement>('#ae').value.trim(); if (!e) { $('#aerr').textContent = 'Enter your email first.'; return; } LBAuth.reset(e); $('#aerr').textContent = 'If that email has an account, a reset link is on its way.'; };
   $('#af').addEventListener('submit', function (ev) {

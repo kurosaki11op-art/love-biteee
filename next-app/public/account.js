@@ -38,6 +38,8 @@
       mode = m;
       $("#t-in").classList.toggle("on", m === "in");
       $("#t-up").classList.toggle("on", m === "up");
+      $("#t-in").setAttribute("aria-selected", String(m === "in"));
+      $("#t-up").setAttribute("aria-selected", String(m === "up"));
       $("#asub span").textContent = m === "in" ? "Sign in" : "Create account";
       $("#ahint").hidden = m === "in";
       $("#ap").autocomplete = m === "in" ? "current-password" : "new-password";

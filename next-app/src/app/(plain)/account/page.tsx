@@ -23,7 +23,7 @@ export default function Page() {
       <link rel="stylesheet" href="/fonts.css" precedence="default" />
       <link rel="stylesheet" href="/app.css?v=7" precedence="default" />
       <div className="appshell">
-        <div id="authpage" className="authpage">
+        <div id="authpage" className="authpage" role="main">
           <div className="authbox">
             <a className="brand" href="/"><img src="/brand/logo-icon-color.svg" alt="" width="46" height="46" /><span><b>Love biteee</b><small>Love &amp; Health in Every Bite</small></span></a>
             <div id="setpw" className="acard" hidden>
@@ -38,7 +38,7 @@ export default function Page() {
             <div id="auth" className="acard">
               <h1 style={{ fontSize: 26, marginBottom: 4 }}>My account</h1>
               <p id="hello" className="fine" style={{ margin: '0 0 12px' }}>Sign in to see your plan, track your progress and report a problem.</p>
-              <div className="atabs" role="tablist"><button type="button" id="t-in" className="on">Sign in</button><button type="button" id="t-up">Create account</button></div>
+              <div className="atabs" role="tablist"><button type="button" role="tab" aria-selected="true" id="t-in" className="on">Sign in</button><button type="button" role="tab" aria-selected="false" id="t-up">Create account</button></div>
               <form id="af" noValidate>
                 <label htmlFor="ae">Email</label><input id="ae" type="email" autoComplete="username" required />
                 <label htmlFor="ap">Password</label><input id="ap" type="password" autoComplete="current-password" minLength={8} required />
@@ -71,7 +71,7 @@ export default function Page() {
               <div className="topbar"><div><h1>Help &amp; support</h1><p>We reply within 24 to 48 hours.</p></div></div>
               <div className="grid3">
                 <div className="card"><h3>Contact us</h3><p className="fine">Questions about your plan or an order.</p><a className="btn o" href="/contact">Contact</a></div>
-                <div className="card"><h3>Refunds and changes</h3><p className="fine">Free changes for 7 days. How refunds work.</p><a className="btn o" href="/refund">Read more</a></div>
+                <div className="card"><h3>Refunds and changes</h3><p className="fine">Free changes for 7 days. How refunds work.</p><a className="btn o" href="/refund">Refund and change policy</a></div>
                 <div className="card"><h3>Your data</h3><p className="fine">Ask for a copy of your data or ask us to delete it.</p><a className="btn o" href="/data-request">Data requests</a></div>
               </div>
             </div>

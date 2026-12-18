@@ -3,12 +3,14 @@
 // Only anonymous data arrives here: food names, goal, diet type, language. No name, phone or email.
 import type { Env } from '@/lib/env';
 import { route, notAllowed } from '@/lib/route';
+import { sameOrigin, clientIp } from '@/lib/util';
+import { allow } from '@/lib/sb';
 const MODEL_DEFAULT = 'openai/gpt-oss-120b';
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
 async function post(request: Request, env: Env): Promise<Response> {
-  const origin = request.headers.get('origin');
-  if (origin && new URL(origin).host !== new URL(request.url).host) return json({ error: 'forbidden' }, 403);
+  if (!sameOrigin(request)) return json({ error: 'forbidden' }, 403);                       // a browser on our own site must send its Origin
+  if (!(await allow(env, 'plan:' + clientIp(request), 12, 600))) return json({ error: 'slow_down' }, 429);   // this route spends the AI key, so it is rate limited
   if (!env.GROQ_API_KEY) return json({ error: 'ai_unavailable' }, 503);
 
   let body;
